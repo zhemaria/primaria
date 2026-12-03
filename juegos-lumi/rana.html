@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<!--
+  Lumi's Games · Juegos de Lumi — Frog Jump / El salto de la rana (Pre-K to Grade 8)
+  Help the frog cross the river: each right answer is a jump. The math problems are made by
+  generators for each grade (counting in Pre-K … equations and the Pythagorean theorem in Grade 8),
+  so they change every time. A wrong lily pad sinks and Lumi gives a hint, never the answer;
+  the frog never goes back. ?grado=prek|k|1…8  ?lang=es (to Grade 4)  ?ayuda=es  ?sinayuda
+  Nothing is saved or sent.
+  José M. Fernández, ABE/ASE Math Master Teacher, Harry S. Truman College — City Colleges of Chicago
+  License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../voz-lumi.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frog Jump · Lumi</title>
+<meta name="author" content="José M. Fernández">
+<meta name="description" content="Help the frog cross the river by solving math problems for your grade. Pre-K to Grade 8, English and Spanish.">
+<meta name="license" content="CC BY-NC-SA 4.0">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<link rel="stylesheet" href="juegos-lumi.css">
+<style>
+.juego{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"rio preg" "rio ops";grid-template-rows:auto 1fr;gap:0 14px;align-items:start}
+.juego .rio{grid-area:rio}.juego .pregunta{grid-area:preg}.juego .zona-ops{grid-area:ops}
+@media (max-width:860px){.juego{grid-template-columns:1fr;grid-template-areas:"preg" "rio" "ops";gap:10px}}
+.rio{background:var(--blanco);border:4px solid var(--linea);border-radius:20px;padding:6px}
+canvas{width:100%;height:auto;display:block;border-radius:14px;touch-action:manipulation}
+.pregunta{background:var(--blanco);border:4px solid var(--linea);border-radius:20px;padding:12px 14px;margin:0 0 10px}
+.pregunta .enunciado{font-size:clamp(20px,3vw,28px);font-weight:700;margin:0}
+.pregunta .dibujo{font-size:clamp(30px,6vw,46px);line-height:1.25;letter-spacing:.06em;margin:6px 0 0;word-break:break-word}
+.opciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op{display:flex;align-items:center;gap:10px;text-align:left;background:var(--blanco);border:4px solid var(--linea);border-radius:18px;padding:10px 12px;min-height:64px;box-shadow:var(--sombra);font-weight:700}
+.op .let{flex:none;width:2em;height:2em;border-radius:50%;background:#2f7d3a;color:#fff;display:grid;place-items:center}
+.op .val{font-size:1.25em}
+.op .puntos{display:block;font-size:.7em;letter-spacing:.1em;color:var(--tinta-suave)}
+.op.hundida{background:#EFEBF5;color:#6B6585;box-shadow:none;text-decoration:line-through}
+.op.hundida .let{background:#9A93B5}
+.op.buena{border-color:var(--verde);background:var(--verde-claro)}
+.op:disabled{cursor:default}
+.progreso{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.progreso span{width:26px;height:12px;border-radius:6px;background:#DCD6EC}
+.progreso span.hecho{background:#2f7d3a}
+</style>
+</head>
+<body>
+<div class="marco">
+  <div class="barra">
+    <a class="boton casa volver-hub" id="btn-volver" href="./">◀</a>
+    <h1 id="titulo"></h1>
+    <span class="crece"></span>
+    <span class="chip" id="chip-idioma"></span>
+  </div>
+
+  <section id="p-portada" class="portada">
+    <img class="lumi-grande" id="lumi-portada" src="../lumi-saluda.jpg" alt="" width="190" height="190">
+    <h2 data-tx="portada_tit"></h2>
+    <p class="intro" data-tx="portada_txt"></p>
+    <p class="intro ayuda-es" lang="es" data-tx-es="portada_txt"></p>
+    <button class="bocina" id="btn-oir" type="button"><span aria-hidden="true">🔊</span></button>
+    <div id="elegir-grado" class="oculto">
+      <p class="pregunta-portada" id="preg-grado" data-tx="que_grado"></p>
+      <div class="opciones-grandes" id="grados" role="group" aria-labelledby="preg-grado"></div>
+    </div>
+    <div><button class="boton fuerte" id="btn-empezar" type="button" data-tx="empezar"></button></div>
+  </section>
+
+  <section id="p-juego" class="oculto">
+    <div class="instruccion">
+      <img class="lumi-mini" src="../lumi-saluda.jpg" alt="Lumi" width="64" height="64">
+      <div class="txt"><p id="msg" aria-live="polite"></p><p class="ayuda-es" lang="es" id="msg-es"></p></div>
+      <button class="bocina" id="btn-bocina" type="button"><span aria-hidden="true">🔊</span></button>
+    </div>
+    <div class="juego">
+      <div class="pregunta"><p class="enunciado" id="enunciado" aria-live="polite"></p><p class="ayuda-es" lang="es" id="enunciado-es"></p>
+        <p class="dibujo" id="dibujo" aria-hidden="true"></p></div>
+      <div class="rio"><canvas id="lienzo" width="640" height="440" role="img"></canvas><div class="progreso" id="progreso" aria-hidden="true"></div></div>
+      <div class="zona-ops">
+        <div class="opciones" id="opciones" role="group"></div>
+        <div class="acciones"><button class="boton fuerte oculto" id="btn-siguiente" type="button"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-final" class="oculto final">
+    <img class="lumi-grande" id="lumi-final" src="../lumi-saluda.jpg" alt="">
+    <h2 data-tx="fin_tit"></h2>
+    <p id="msg-final"></p>
+    <div class="acciones">
+      <button class="boton fuerte" id="btn-otra-vez" type="button" data-tx="otra"></button>
+      <a class="boton" id="btn-al-menu" href="./" data-tx="otro_juego"></a>
+    </div>
+  </section>
+</div>
+
+<script src="juegos-lumi.js"></script>
+<script>
+(function () {
+  "use strict";
+  var J = window.LJ, $ = J.$, tx = J.tx, L = J.lang, azar = J.azar, elegir = J.elegir;
+  var T = {
+    titulo: { en: "Frog Jump", es: "El salto de la rana" },
+    portada_tit: { en: "Help the frog cross the river!", es: "¡Ayuda a la rana a cruzar el río!" },
+    portada_txt: { en: "Solve the problem and tap the lily pad with the right answer. Every right answer is a jump. If a lily pad sinks, Lumi gives you a hint.",
+                   es: "Resuelve el problema y toca el nenúfar con la respuesta correcta. Cada respuesta correcta es un salto. Si un nenúfar se hunde, Lumi te da una pista." },
+    que_grado: { en: "What grade are you in?", es: "¿En qué grado estás?" },
+    empezar: { en: "Let's play!", es: "¡A jugar!" },
+    elige: { en: "Tap the lily pad with the right answer.", es: "Toca el nenúfar con la respuesta correcta." },
+    bien: { en: "Yes! The frog jumps.", es: "¡Sí! La rana salta." },
+    hunde: { en: "That lily pad sank. Hint: ", es: "Ese nenúfar se hundió. Pista: " },
+    meta: { en: "The frog made it to the other side!", es: "¡La rana llegó a la otra orilla!" },
+    sig: { en: "Next problem ▶", es: "Siguiente problema ▶" }, ver_fin: { en: "See how you did ▶", es: "Ver cómo te fue ▶" },
+    fin_tit: { en: "The frog crossed the river!", es: "¡La rana cruzó el río!" },
+    otra: { en: "Cross again", es: "Cruzar otra vez" }, otro_juego: { en: "Pick another game", es: "Escoger otro juego" },
+    elogio_a: { en: "You checked your answer before jumping. That's a great strategy!", es: "Revisaste tu respuesta antes de saltar. ¡Esa es una gran estrategia!" },
+    elogio_b: { en: "When a lily pad sank, you read Lumi's hint and tried again. That is how we learn!", es: "Cuando un nenúfar se hundió, leíste la pista de Lumi y lo intentaste otra vez. ¡Así se aprende!" },
+    resumen: { en: function (n, p) { return "You solved " + n + " problems, " + p + " of them on the first try."; }, es: function (n, p) { return "Resolviste " + n + " problemas, " + p + " de ellos al primer intento."; } },
+    oir: { en: "Hear what this game is about", es: "Escuchar de qué se trata este juego" }, bocina: { en: "Hear it again", es: "Escuchar otra vez" },
+    opciones: { en: "Answer choices", es: "Opciones de respuesta" },
+    opcion: { en: function (l, t) { return "Lily pad " + l + ": " + t; }, es: function (l, t) { return "Nenúfar " + l + ": " + t; } },
+    rio: { en: function (f, t) { return "The river. The frog has made " + f + " of " + t + " jumps."; }, es: function (f, t) { return "El río. La rana lleva " + f + " de " + t + " saltos."; } },
+    meta_txt: { en: "Goal", es: "Meta" }
+  };
+  document.querySelectorAll("[data-tx]").forEach(function (e) { e.textContent = tx(T[e.dataset.tx]); });
+  document.querySelectorAll("[data-tx-es]").forEach(function (e) { e.textContent = J.es(T[e.dataset.txEs]); });
+  J.montarBarra(T.titulo);
+  $("btn-oir").setAttribute("aria-label", tx(T.oir)); $("btn-bocina").setAttribute("aria-label", tx(T.bocina));
+  $("opciones").setAttribute("aria-label", tx(T.opciones));
+  $("btn-al-menu").href = "./" + J.consulta();
+
+  // ════════════ Problemas por grado ════════════
+  function f(n) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function sg(n) { return n < 0 ? "−" + f(-n) : f(n); }
+  function mcd(a, b) { while (b) { var t = b; b = a % b; a = t; } return Math.abs(a); }
+  function fr(n, d) { var g = mcd(n, d); n /= g; d /= g; return d === 1 ? String(n) : n + "/" + d; }
+  function P(q, a, d, h1, h2, dib) { return { q: q, a: String(a), d: d.map(String), h: [h1, h2], dib: dib || "" }; }
+  function E(en, es) { return { en: en, es: es }; }
+  var COSAS = [["🍎", "apples", "manzanas", 1], ["⭐", "stars", "estrellas", 1], ["🐟", "fish", "peces", 0], ["🎈", "balloons", "globos", 0], ["🐞", "ladybugs", "mariquitas", 1], ["🍓", "strawberries", "fresas", 1]];
+  function cuantos(c) { return (c[3] ? "¿Cuántas " : "¿Cuántos ") + c[2] + " hay?"; }
+  var U = L === "es" ? " pies" : " ft", U2 = L === "es" ? " pies²" : " sq ft";
+  function fila(e, n) { return Array(n + 1).join(e); }
+
+  var GEN = {
+    prek: [
+      null,   // contar: se define más abajo
+      function () { var c = elegir(COSAS), n = azar(2, 4);
+        return P(E("Lumi has " + n + " " + c[1] + ". She gets one more. How many now?", "Lumi tiene " + n + " " + c[2] + ". Le dan " + (c[3] ? "una" : "uno") + " más. ¿Cuánt" + (c[3] ? "as" : "os") + " tiene ahora?"), n + 1, [n, n + 2, n - 1],
+          E("One more means the next number when we count.", "Uno más es el número que sigue al contar."),
+          E("Count the pictures, then say one more number.", "Cuenta los dibujos y di un número más."), fila(c[0], n) + " ➕ " + c[0]); }
+    ],
+    k: [
+      function () { var c = elegir(COSAS), n = azar(4, 10);
+        return P(E("How many " + c[1] + "?", cuantos(c)), n, [n + 1, n - 1, n + 2],
+          E("Count each one only once. Touch it as you count.", "Cuenta cada uno una sola vez. Tócalo al contar."),
+          E("Count in groups: first the ones on the left.", "Cuenta por partes: primero los de la izquierda."), fila(c[0], n)); },
+      function () { var c = elegir(COSAS), a = azar(1, 4), b = azar(1, 5 - a);
+        return P(E(a + " + " + b + " = ?", a + " + " + b + " = ?"), a + b, [a + b + 1, a + b - 1, a],
+          E("Put both groups together and count them all.", "Junta los dos grupos y cuéntalos todos."),
+          E("Start at " + a + " and count " + b + " more.", "Empieza en " + a + " y cuenta " + b + " más."), fila(c[0], a) + " ➕ " + fila(c[0], b)); },
+      function () { var a = azar(3, 5), b = azar(1, a - 1);
+        return P(E("There are " + a + " balloons. " + b + (b === 1 ? " flies" : " fly") + " away. How many are left?", "Hay " + a + " globos. Se " + (b === 1 ? "va" : "van") + " volando " + b + ". ¿Cuántos quedan?"), a - b, [a + b, a - b + 1, a],
+          E("Take away means some go away. Count the ones that stay.", "Quitar es que algunos se van. Cuenta los que se quedan."),
+          E("Cover " + b + " balloons with your finger and count the rest.", "Tapa " + b + " globos con el dedo y cuenta los demás."), fila("🎈", a)); },
+      function () { var a = azar(1, 9), b = azar(1, 10); if (a === b) b = a + 1;
+        return P(E("Which number is bigger?", "¿Qué número es mayor?"), Math.max(a, b), [Math.min(a, b)],
+          E("Bigger means more. Which comes later when you count?", "Mayor quiere decir más. ¿Cuál viene después al contar?"),
+          E("Count from 1. Which number do you say last?", "Cuenta desde el 1. ¿Cuál de los dos dices al final?"), a + "   " + b); }
+    ],
+    "1": [
+      function () { var a = azar(3, 12), b = azar(2, 8);
+        return P(E(a + " + " + b + " = ?", a + " + " + b + " = ?"), a + b, [a + b + 1, a + b - 1, a + b + 10],
+          E("Start with the bigger number and count on.", "Empieza por el número mayor y sigue contando."),
+          E("Make a ten first: what do you add to " + a + " to get 10?", "Forma una decena primero: ¿cuánto le falta a " + a + " para llegar a 10?")); },
+      function () { var a = azar(8, 18), b = azar(2, 7);
+        return P(E(a + " − " + b + " = ?", a + " − " + b + " = ?"), a - b, [a + b, a - b + 1, a - b - 1],
+          E("Count back " + b + " from " + a + ".", "Cuenta hacia atrás " + b + " desde " + a + "."),
+          E("Think of addition: " + b + " + ? = " + a, "Piensa en la suma: " + b + " + ? = " + a)); },
+      function () { var a = azar(2, 9), c = azar(a + 2, 18);
+        return P(E(a + " + ? = " + c, a + " + ? = " + c), c - a, [c, c - a + 1, c + a],
+          E("How many more do you need to go from " + a + " to " + c + "?", "¿Cuántos más necesitas para ir de " + a + " a " + c + "?"),
+          E("Count up from " + a + " to " + c + " on your fingers.", "Cuenta desde " + a + " hasta " + c + " con los dedos.")); },
+      function () { var d = azar(1, 9), u = azar(0, 9);
+        return P(E(d + (d === 1 ? " ten and " : " tens and ") + u + (u === 1 ? " one" : " ones") + " make what number?", "¿Qué número forman " + d + (d === 1 ? " decena y " : " decenas y ") + u + (u === 1 ? " unidad?" : " unidades?")), d * 10 + u, [u * 10 + d, d + u, d * 10 + u + 10],
+          E("The tens go first, then the ones.", "Primero van las decenas y después las unidades."),
+          E(d + (d === 1 ? " ten is " : " tens is ") + d * 10 + ".", d + (d === 1 ? " decena es " : " decenas son ") + d * 10 + ".")); }
+    ],
+    "2": [
+      function () { var a = azar(15, 68), b = azar(12, 29);
+        return P(E(a + " + " + b + " = ?", a + " + " + b + " = ?"), a + b, [a + b - 10, a + b + 10, a + b + 1],
+          E("Add the ones first. If there are 10 or more, make a new ten.", "Suma primero las unidades. Si son 10 o más, forma una decena nueva."),
+          E("Now add the tens, plus the new ten if you made one.", "Ahora suma las decenas, y la decena nueva si la formaste.")); },
+      function () { var a = azar(41, 95), b = azar(12, 39); if (b > a) b = a - 5;
+        return P(E(a + " − " + b + " = ?", a + " − " + b + " = ?"), a - b, [a - b + 10, a - b - 10, a + b],
+          E("Subtract the ones first. If you can't, break a ten into 10 ones.", "Resta primero las unidades. Si no se puede, cambia una decena por 10 unidades."),
+          E("Check: your answer + " + b + " should give " + a + ".", "Comprueba: tu respuesta + " + b + " debe dar " + a + ".")); },
+      function () { var p = elegir([2, 5, 10]), s = azar(1, 10) * p;
+        return P(E("What comes next? " + s + ", " + (s + p) + ", " + (s + 2 * p) + ", __", "¿Qué número sigue? " + s + ", " + (s + p) + ", " + (s + 2 * p) + ", __"), s + 3 * p, [s + 3 * p + 1, s + 2 * p, s + 4 * p],
+          E("How much does it grow each time?", "¿Cuánto aumenta cada vez?"),
+          E("It goes up by " + p + ". Add " + p + " to the last number.", "Sube de " + p + " en " + p + ". Súmale " + p + " al último número.")); },
+      function () { var c = azar(1, 9), d = azar(0, 9), u = azar(1, 9);
+        return P(E(c * 100 + " + " + d * 10 + " + " + u + " = ?", c * 100 + " + " + d * 10 + " + " + u + " = ?"), c * 100 + d * 10 + u, [c * 100 + u * 10 + d, c * 10 + d * 100 + u, c + d + u],
+          E("Hundreds, then tens, then ones.", "Centenas, después decenas y al final unidades."),
+          E(c * 100 + " has " + c + " hundreds.", c * 100 + " tiene " + c + " centenas.")); },
+      function () { var n = azar(2, 9);
+        return P(E(n + " dimes are worth how many cents?", n + " dimes, ¿cuántos centavos son?"), n * 10 + "¢", [n * 5 + "¢", n + "¢", n * 25 + "¢"],
+          E("A dime is worth 10 cents.", "Un dime vale 10 centavos."),
+          E("Count by tens " + n + " times: 10, 20, 30…", "Cuenta de diez en diez " + n + " veces: 10, 20, 30…")); }
+    ],
+    "3": [
+      function () { var a = azar(2, 10), b = azar(2, 10);
+        return P(E(a + " × " + b + " = ?", a + " × " + b + " = ?"), a * b, [a * (b + 1), (a - 1) * b, a + b],
+          E(a + " × " + b + " means " + b + " groups of " + a + ".", a + " × " + b + " son " + b + " grupos de " + a + "."),
+          E("Use a fact you know: " + a + " × " + (b - 1) + " = " + a * (b - 1) + ". Add one more group.", "Usa una que sepas: " + a + " × " + (b - 1) + " = " + a * (b - 1) + ". Súmale un grupo más.")); },
+      function () { var b = azar(2, 10), c = azar(2, 10), a = b * c;
+        return P(E(a + " ÷ " + b + " = ?", a + " ÷ " + b + " = ?"), c, [c + 1, c - 1, a - b],
+          E("Division asks: how many groups of " + b + " fit in " + a + "?", "Dividir pregunta: ¿cuántos grupos de " + b + " caben en " + a + "?"),
+          E("Think: " + b + " × ? = " + a, "Piensa: " + b + " × ? = " + a)); },
+      function () { var n = azar(11, 989); if (n % 10 === 5) n++; var r = Math.round(n / 10) * 10;
+        return P(E("Round " + n + " to the nearest ten.", "Redondea " + n + " a la decena más cercana."), r, [r === Math.floor(n / 10) * 10 ? r + 10 : r - 10, Math.round(n / 100) * 100 === r ? r + 20 : Math.round(n / 100) * 100, n],
+          E("Look at the ones digit: 5 or more rounds up.", "Mira las unidades: 5 o más redondea hacia arriba."),
+          E("The two closest tens are " + Math.floor(n / 10) * 10 + " and " + (Math.floor(n / 10) * 10 + 10) + ".", "Las dos decenas más cercanas son " + Math.floor(n / 10) * 10 + " y " + (Math.floor(n / 10) * 10 + 10) + ".")); },
+      function () { var l = azar(4, 12), w = azar(2, l - 1);
+        return P(E("A rectangle is " + l + " ft long and " + w + " ft wide. What is its perimeter?", "Un rectángulo mide " + l + " pies de largo y " + w + " de ancho. ¿Cuál es su perímetro?"), 2 * (l + w) + U, [l * w + U, (l + w) + U, (2 * l + w) + U],
+          E("The perimeter is the distance all the way around.", "El perímetro es la distancia de todo el contorno."),
+          E("A rectangle has 4 sides: two of " + l + " and two of " + w + ".", "El rectángulo tiene 4 lados: dos de " + l + " y dos de " + w + ".")); }
+    ],
+    "4": [
+      function () { var a = azar(12, 89), b = azar(3, 9);
+        return P(E(a + " × " + b + " = ?", a + " × " + b + " = ?"), f(a * b), [f(a * b + b * 10), f(a * b - b), f(a + b)],
+          E("Break " + a + " into tens and ones.", "Separa " + a + " en decenas y unidades."),
+          E(Math.floor(a / 10) * 10 + " × " + b + " plus " + a % 10 + " × " + b + ".", Math.floor(a / 10) * 10 + " × " + b + " más " + a % 10 + " × " + b + ".")); },
+      function () { var p = elegir([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5]]), k = azar(2, 4), d = p[1] * k;
+        return P(E(p[0] + "/" + p[1] + " = ?/" + d, p[0] + "/" + p[1] + " = ?/" + d), p[0] * k, [p[0] + k, p[0] * k + 1, d - p[0]],
+          E("Equivalent fractions: multiply the top and the bottom by the same number.", "Fracciones equivalentes: multiplica arriba y abajo por el mismo número."),
+          E(p[1] + " × " + k + " = " + d + ". Do the same with the top.", p[1] + " × " + k + " = " + d + ". Haz lo mismo con el de arriba.")); },
+      function () { var l = azar(5, 14), w = azar(3, 9);
+        return P(E("A rug is " + l + " ft by " + w + " ft. What is its area?", "Una alfombra mide " + l + " pies por " + w + " pies. ¿Cuál es su área?"), l * w + U2, [2 * (l + w) + U2, (l + w) + U2, (l * w + l) + U2],
+          E("Area counts the square feet that cover the rug.", "El área cuenta los pies cuadrados que cubren la alfombra."),
+          E("Area of a rectangle = length × width.", "Área del rectángulo = largo × ancho.")); },
+      function () { var n = elegir([12, 18, 20, 24, 30, 36]), fs = []; for (var i = 2; i < n; i++) if (n % i === 0) fs.push(i);
+        var a = elegir(fs), nos = []; for (var j = 5; j < n; j++) if (n % j) nos.push(j);
+        return P(E("Which number is a factor of " + n + "?", "¿Cuál de estos números es factor de " + n + "?"), a, J.barajar(nos).slice(0, 3),
+          E("A factor divides " + n + " with no remainder.", "Un factor divide a " + n + " sin que sobre nada."),
+          E("Try each one: does it fit into " + n + " an exact number of times?", "Prueba cada uno: ¿cabe en " + n + " un número exacto de veces?")); },
+      function () { var a = azar(11, 59) / 10, b = azar(11, 49) / 10, r = Math.round((a + b) * 10) / 10;
+        return P(E(f(a) + " + " + f(b) + " = ?", f(a) + " + " + f(b) + " = ?"), f(r), [f(Math.round((r + 1) * 10) / 10), f(Math.round((r - 0.1) * 10) / 10), f(Math.round((a + b / 10) * 100) / 100)],
+          E("Line up the decimal points.", "Alinea los puntos decimales."),
+          E("Add the tenths first; 10 tenths make 1 whole.", "Suma primero las décimas; 10 décimas forman 1 entero.")); }
+    ],
+    "5": [
+      function () { var a = azar(101, 899) / 100, b = azar(11, 99) / 10, r = Math.round((a + b) * 100) / 100;
+        return P(E(f(a) + " + " + f(b) + " = ?", ""), f(r), [f(Math.round((a + b / 10) * 100) / 100), f(Math.round((r + 1) * 100) / 100), f(Math.round((r - 0.1) * 100) / 100)],
+          E("Line up the decimal points. You can write " + f(b) + " as " + b.toFixed(2) + ".", "Alinea los puntos decimales. Puedes escribir " + f(b) + " como " + b.toFixed(2) + "."),
+          E("Add hundredths, then tenths, then ones.", "Suma centésimas, después décimas y después unidades.")); },
+      function () { var a = azar(11, 99) / 10, p = elegir([10, 100, 1000]), r = Math.round(a * p * 100) / 100;
+        return P(E(f(a) + " × " + f(p) + " = ?", ""), f(r), [f(Math.round(a * p / 10 * 100) / 100), f(r * 10), f(a + p)],
+          E("Multiplying by " + f(p) + " moves the digits to the left.", "Multiplicar por " + f(p) + " corre las cifras hacia la izquierda."),
+          E("Count the zeros in " + f(p) + ": that is how many places the decimal point moves.", "Cuenta los ceros de " + f(p) + ": tantos lugares se mueve el punto decimal.")); },
+      function () { var p = elegir([[2, 4], [2, 3], [3, 6], [4, 8], [2, 5], [3, 4]]), a = 1, b = azar(1, p[1] - 1), m = p[0] * p[1] / mcd(p[0], p[1]), N = a * m / p[0] + b * m / p[1];
+        return P(E("1/" + p[0] + " + " + b + "/" + p[1] + " = ?", ""), fr(N, m), [fr(1 + b, p[0] + p[1]), fr(N + 1, m), fr(b, m)],
+          E("You can only add fractions with the same denominator.", "Solo se suman fracciones con el mismo denominador."),
+          E("Use " + m + " as the common denominator.", "Usa " + m + " como denominador común.")); },
+      function () { var l = azar(2, 9), w = azar(2, 6), h = azar(2, 8);
+        return P(E("A box is " + l + " in long, " + w + " in wide and " + h + " in tall. What is its volume?", ""), l * w * h + " cubic in", [(l + w + h) + " cubic in", 2 * (l * w + l * h + w * h) + " cubic in", l * w + " cubic in"],
+          E("Volume counts the cubes that fill the box.", "El volumen cuenta los cubos que llenan la caja."),
+          E("Volume = length × width × height.", "Volumen = largo × ancho × alto.")); },
+      function () { var a = azar(2, 9), b = azar(2, 6), c = azar(2, 6);
+        return P(E(a + " + " + b + " × " + c + " = ?", ""), a + b * c, [(a + b) * c, a * b + c, a + b + c],
+          E("Order of operations: multiply before you add.", "Orden de las operaciones: multiplica antes de sumar."),
+          E("First find " + b + " × " + c + ".", "Primero calcula " + b + " × " + c + ".")); }
+    ],
+    "6": [
+      function () { var u = azar(2, 9), n = azar(3, 8), tot = u * n;
+        return P(E(n + " notebooks cost $" + tot + ". How much does one cost?", ""), "$" + u, ["$" + (tot - n), "$" + (u + 1), "$" + tot * n],
+          E("A unit rate is the price of one.", "La tasa unitaria es el precio de uno."),
+          E("Divide the total cost by the number of notebooks.", "Divide el costo total entre el número de cuadernos.")); },
+      function () { var p = elegir([10, 20, 25, 50, 75]), n = azar(2, 20) * 20;
+        return P(E("What is " + p + "% of " + n + "?", ""), f(n * p / 100), [f(n * p / 10), f(n - n * p / 100), f(p)],
+          E(p + "% means " + p + " out of every 100.", p + " % significa " + p + " de cada 100."),
+          E("Find 10% of " + n + " first, then build " + p + "%.", "Calcula primero el 10 % de " + n + " y con él arma el " + p + " %.")); },
+      function () { var a = azar(-12, 12) || 5, b = azar(-12, 12) || -3;
+        return P(E((a < 0 ? "(" + sg(a) + ")" : a) + " + " + (b < 0 ? "(" + sg(b) + ")" : b) + " = ?", ""), sg(a + b), [sg(-(a + b) || 1), sg(a - b), sg(Math.abs(a) + Math.abs(b))],
+          E("Think of a number line: a negative number moves you left.", "Piensa en la recta numérica: un número negativo te mueve a la izquierda."),
+          E("If the signs are different, subtract and keep the sign of the number farther from zero.", "Si los signos son distintos, resta y deja el signo del número más lejos del cero.")); },
+      function () { var x = azar(2, 9), a = azar(2, 6), b = azar(1, 12);
+        return P(E("If x = " + x + ", what is " + a + "x + " + b + "?", ""), a * x + b, [Number(String(a) + String(x)) + b, a + x + b, a * (x + b)],
+          E(a + "x means " + a + " times x.", a + "x significa " + a + " por x."),
+          E("Replace x with " + x + ": multiply first, then add " + b + ".", "Cambia x por " + x + ": primero multiplica y después suma " + b + ".")); },
+      function () { var x = azar(2, 15), a = azar(2, 9);
+        return P(E("Solve: " + a + "x = " + a * x, ""), "x = " + x, ["x = " + (a * x - a), "x = " + a * a * x, "x = " + (x + 1)],
+          E("What number times " + a + " gives " + a * x + "?", "¿Qué número por " + a + " da " + a * x + "?"),
+          E("Undo the multiplication: divide both sides by " + a + ".", "Deshaz la multiplicación: divide los dos lados entre " + a + ".")); }
+    ],
+    "7": [
+      function () { var a = azar(-9, 9) || 4, b = azar(-9, 9) || -6;
+        return P(E((a < 0 ? "(" + sg(a) + ")" : a) + " × " + (b < 0 ? "(" + sg(b) + ")" : b) + " = ?", ""), sg(a * b), [sg(-a * b), sg(a + b), sg(a * b + 1)],
+          E("Same signs give a positive product; different signs give a negative one.", "Signos iguales dan positivo; signos distintos dan negativo."),
+          E("Multiply " + Math.abs(a) + " × " + Math.abs(b) + ", then decide the sign.", "Multiplica " + Math.abs(a) + " × " + Math.abs(b) + " y después decide el signo.")); },
+      function () { var a = azar(2, 6), b = azar(3, 9), k = azar(2, 5);
+        return P(E("Solve the proportion: " + a + "/" + b + " = x/" + b * k, ""), "x = " + a * k, ["x = " + (a + b * k - b), "x = " + b * k / a, "x = " + (a * k + 1)],
+          E("What did you multiply " + b + " by to get " + b * k + "?", "¿Por cuánto multiplicaste " + b + " para obtener " + b * k + "?"),
+          E("Multiply " + a + " by that same number.", "Multiplica " + a + " por ese mismo número.")); },
+      function () { var r = azar(2, 10);
+        return P(E("A circle has a radius of " + r + " cm. What is its circumference? (π ≈ 3.14)", ""), f(Math.round(2 * 3.14 * r * 100) / 100) + " cm", [f(Math.round(3.14 * r * 100) / 100) + " cm", f(Math.round(3.14 * r * r * 100) / 100) + " cm", f(2 * r) + " cm"],
+          E("Circumference = 2 × π × radius.", "Circunferencia = 2 × π × radio."),
+          E("The diameter is 2 × " + r + " = " + 2 * r + ". Multiply it by 3.14.", "El diámetro es 2 × " + r + " = " + 2 * r + ". Multiplícalo por 3.14.")); },
+      function () { var x = azar(-5, 9) || 2, a = azar(2, 7), b = azar(1, 15), c = a * x + b;
+        return P(E("Solve: " + a + "x + " + b + " = " + sg(c), ""), "x = " + sg(x), ["x = " + sg(x + 2), "x = " + sg(-x || 3), "x = " + sg(Math.round((c + b) / a * 100) / 100)],
+          E("Undo the steps in reverse order: first the addition.", "Deshaz los pasos al revés: primero la suma."),
+          E("Subtract " + b + " from both sides, then divide by " + a + ".", "Resta " + b + " a los dos lados y después divide entre " + a + ".")); },
+      function () { var pr = azar(4, 30) * 5, p = elegir([10, 20, 25, 50]), c = pr * p / 100;
+        return P(E("A $" + pr + " jacket is " + p + "% off. What is the sale price?", ""), "$" + f(pr - c), ["$" + f(c), "$" + f(pr - p), "$" + f(pr + c)],
+          E("Find the discount first: " + p + "% of $" + pr + ".", "Calcula primero el descuento: el " + p + " % de $" + pr + "."),
+          E("Then subtract the discount from the price.", "Después resta el descuento al precio.")); }
+    ],
+    "8": [
+      function () { var x = azar(-6, 9) || 3, c = azar(1, 5), a = c + azar(1, 4), b = azar(1, 12), d = a * x + b - c * x;
+        return P(E("Solve: " + a + "x + " + b + " = " + c + "x " + (d < 0 ? "− " + (-d) : "+ " + d), ""), "x = " + sg(x), ["x = " + sg(-x || 5), "x = " + sg(x + 1), "x = " + sg(d + b)],
+          E("Get the x terms on one side: subtract " + c + "x from both sides.", "Junta las x en un lado: resta " + c + "x a los dos lados."),
+          E("Now you have " + (a - c) + "x + " + b + " = " + sg(d) + ".", "Ahora tienes " + (a - c) + "x + " + b + " = " + sg(d) + ".")); },
+      function () { var m = elegir([-3, -2, 2, 3, 4]), x1 = azar(-3, 2), dx = azar(1, 4), y1 = azar(-4, 4);
+        return P(E("What is the slope of the line through (" + sg(x1) + ", " + sg(y1) + ") and (" + sg(x1 + dx) + ", " + sg(y1 + m * dx) + ")?", ""), sg(m), [sg(-m), fr(dx, Math.abs(m * dx)), sg(m * dx)],
+          E("Slope = rise ÷ run: change in y over change in x.", "Pendiente = subida ÷ avance: cambio en y entre cambio en x."),
+          E("Rise: " + sg(y1 + m * dx) + " − " + (y1 < 0 ? "(" + sg(y1) + ")" : sg(y1)) + ". Run: " + sg(x1 + dx) + " − " + (x1 < 0 ? "(" + sg(x1) + ")" : sg(x1)) + ".", "Subida: " + sg(y1 + m * dx) + " − " + (y1 < 0 ? "(" + sg(y1) + ")" : sg(y1)) + ". Avance: " + sg(x1 + dx) + " − " + (x1 < 0 ? "(" + sg(x1) + ")" : sg(x1)) + ".")); },
+      function () { var a = azar(2, 6), b = azar(2, 6);
+        var sp = function (n) { return { 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹", 10: "¹⁰", 11: "¹¹", 12: "¹²", 16: "¹⁶", 18: "¹⁸", 20: "²⁰", 24: "²⁴", 25: "²⁵", 30: "³⁰", 36: "³⁶" }[n] || "^" + n; };
+        return P(E("Simplify: x" + sp(a) + " · x" + sp(b), ""), "x" + sp(a + b), ["x" + sp(a * b), "2x" + sp(a + b), "x" + sp(a + b + 1)],
+          E("Same base, multiplying: add the exponents.", "Misma base y se multiplica: se suman los exponentes."),
+          E("x" + sp(a) + " has " + a + " factors of x and x" + sp(b) + " has " + b + ". How many in all?", "x" + sp(a) + " tiene " + a + " factores x y x" + sp(b) + " tiene " + b + ". ¿Cuántos en total?")); },
+      function () { var t = elegir([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]]);
+        return P(E("A right triangle has legs of " + t[0] + " and " + t[1] + ". How long is the hypotenuse?", ""), t[2], [t[0] + t[1], t[0] * t[0] + t[1] * t[1], t[2] + 1],
+          E("Pythagorean theorem: a² + b² = c².", "Teorema de Pitágoras: a² + b² = c²."),
+          E(t[0] + "² + " + t[1] + "² = " + (t[0] * t[0] + t[1] * t[1]) + ". Now take the square root.", t[0] + "² + " + t[1] + "² = " + (t[0] * t[0] + t[1] * t[1]) + ". Ahora saca la raíz cuadrada.")); },
+      function () { var a = azar(2, 9), e = azar(3, 6);
+        return P(E("Write " + a + " × 10" + ({ 3: "³", 4: "⁴", 5: "⁵", 6: "⁶" })[e] + " in standard form.", ""), f(a * Math.pow(10, e)), [f(a * Math.pow(10, e - 1)), f(a * Math.pow(10, e + 1)), f(a * 10 * e)],
+          E("10" + ({ 3: "³", 4: "⁴", 5: "⁵", 6: "⁶" })[e] + " is 1 followed by " + e + " zeros.", "10" + ({ 3: "³", 4: "⁴", 5: "⁵", 6: "⁶" })[e] + " es un 1 seguido de " + e + " ceros."),
+          E("Multiply " + a + " by that number: write " + a + " and then " + e + " zeros.", "Multiplica " + a + " por ese número: escribe " + a + " y después " + e + " ceros.")); }
+    ]
+  };
+  // El primer generador de prekínder elige «cuántos/cuántas» según la cosa
+  GEN.prek[0] = function () { var c = elegir(COSAS), n = azar(1, 5), fem = /manzanas|estrellas|mariquitas|fresas/.test(c[2]);
+    return P(E("How many " + c[1] + "?", "¿Cuánt" + (fem ? "as " : "os ") + c[2] + " hay?"), n, [n + 1, n - 1, n + 2],
+      E("Touch each one as you count: one, two, three…", "Toca cada uno mientras cuentas: uno, dos, tres…"),
+      E("Count again slowly. The last number you say tells how many.", "Cuenta otra vez despacio. El último número que dices es cuántos hay."), fila(c[0], n)); };
+
+  var NOPC = J.nivel() <= 1 ? 3 : 4;
+  function preparar(p) {
+    var neg = /−|^-/.test(p.a), vistas = {}, ops = [p.a]; vistas[p.a] = 1;
+    p.d.forEach(function (x) {
+      x = String(x).replace(/^-(?=\d)/, "−");
+      if (ops.length >= NOPC || vistas[x] || /NaN|Infinity|undefined/.test(x)) return;
+      if (!neg && /−/.test(x) && J.nivel() < 8) return;                  // en los primeros grados, sin negativos inventados
+      if (/^0$|^0 /.test(x) && J.nivel() <= 1) return;
+      vistas[x] = 1; ops.push(x);
+    });
+    var k = 1; while (ops.length < NOPC) { var n = parseFloat(p.a.replace(/[^0-9.]/g, "")); var ex = isNaN(n) ? p.a + "?" : p.a.replace(/[0-9][0-9,.]*/, f(n + k + 1)); if (!vistas[ex]) { vistas[ex] = 1; ops.push(ex); } k++; }
+    p.ops = J.barajar(ops); return p;
+  }
+  function nuevaPregunta() { return preparar(elegir(GEN[J.grado])()); }
+
+  // ════════════ El río ════════════
+  var cv = $("lienzo"), cx = cv.getContext("2d"), W = 640, H = 440, FILAS = J.nivel() <= 1 ? 3 : 5;
+  var PADX = NOPC === 3 ? [140, 320, 500] : [100, 240, 400, 540];
+  var calma = J.sinMovimiento(), pocos = J.nivel() <= 2;
+  (function () { var dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); })();
+  function filaY(r) { if (r <= 0) return 410; if (r > FILAS) return 30; var alto = 320 / FILAS; return 380 - (r - 0.5) * alto; }
+  var deco = []; for (var i = 1; i <= FILAS; i++) deco.push([azar(40, 600), azar(40, 600)]);
+  var peces = [0, 1, 2].map(function () { return { x: azar(0, W), y: azar(90, 360), v: (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.5) }; });
+  var rana = { fila: 0, x: 320, y: filaY(0), esc: 1, ondas: [] }, pregunta = null, hundidas = {}, anim = null, eligiendo = false, marcada = -1;
+  function etiquetaPad(i) { return pocos && pregunta && pregunta.ops[i].length <= 4 ? pregunta.ops[i] : "ABCD"[i]; }
+  function nenufar(x, y, rx, letra, estado, t) {
+    var v = calma ? 0 : Math.sin(t / 700 + x) * 2;
+    cx.save(); cx.translate(x, y + v); if (estado === "hundida") cx.globalAlpha = 0.25;
+    cx.fillStyle = estado === "buena" ? "#2e9e48" : "#3f8f4a"; cx.beginPath();
+    cx.ellipse(0, 0, rx, rx * 0.62, 0, 0.25, Math.PI * 2 - 0.05); cx.lineTo(0, 0); cx.closePath(); cx.fill();
+    cx.strokeStyle = "#2b6b35"; cx.lineWidth = 2; cx.stroke();
+    if (letra) {
+      cx.globalAlpha = estado === "hundida" ? 0.5 : 1;
+      var ancho = Math.max(30, cx.measureText ? 18 * String(letra).length : 30);
+      cx.fillStyle = "#fff"; cx.beginPath(); cx.ellipse(-rx * 0.12, -2, Math.max(16, ancho * 0.6), 16, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = "#1E1A3A"; cx.font = "700 " + (String(letra).length > 2 ? 17 : 21) + "px 'Trebuchet MS', Arial"; cx.textAlign = "center"; cx.textBaseline = "middle";
+      cx.fillText(estado === "hundida" ? "✕" : letra, -rx * 0.12, -1);
+    }
+    cx.restore();
+  }
+  function dibujarRana(x, y, e, t) {
+    cx.save(); cx.translate(x, y); cx.scale(e, e);
+    var parp = !calma && Math.floor(t / 2800) % 6 === 0 && (t % 2800) < 160;
+    cx.fillStyle = "rgba(0,0,0,.18)"; cx.beginPath(); cx.ellipse(0, 18, 26, 7, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = "#3a9d4a"; cx.beginPath(); cx.ellipse(-20, 12, 11, 6, -0.5, 0, Math.PI * 2); cx.ellipse(20, 12, 11, 6, 0.5, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = "#4caf50"; cx.beginPath(); cx.ellipse(0, 2, 24, 19, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = "#c8e6c9"; cx.beginPath(); cx.ellipse(0, 8, 14, 10, 0, 0, Math.PI * 2); cx.fill();
+    [-11, 11].forEach(function (o) {
+      cx.fillStyle = "#4caf50"; cx.beginPath(); cx.arc(o, -14, 9, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(o, -14, 6.5, 0, Math.PI * 2); cx.fill();
+      if (parp) { cx.strokeStyle = "#1b3a1f"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(o - 5, -14); cx.lineTo(o + 5, -14); cx.stroke(); }
+      else { cx.fillStyle = "#111"; cx.beginPath(); cx.arc(o, -13, 3.4, 0, Math.PI * 2); cx.fill(); cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(o + 1.2, -14.4, 1.1, 0, Math.PI * 2); cx.fill(); }
+    });
+    cx.strokeStyle = "#1b5e20"; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, -3, 9, Math.PI * 0.2, Math.PI * 0.8); cx.stroke();
+    cx.fillStyle = "#f4a7a0"; cx.globalAlpha = 0.6; cx.beginPath(); cx.arc(-15, 0, 3, 0, Math.PI * 2); cx.arc(15, 0, 3, 0, Math.PI * 2); cx.fill();
+    cx.restore();
+  }
+  function dibujar(t) {
+    t = t || 0;
+    var g = cx.createLinearGradient(0, 60, 0, 380); g.addColorStop(0, "#6cc0dc"); g.addColorStop(1, "#2f86a8"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    cx.strokeStyle = "rgba(255,255,255,.22)"; cx.lineWidth = 2;
+    for (var y = 80; y < 380; y += 26) { cx.beginPath(); for (var x = 0; x <= W; x += 16) { var yy = y + Math.sin((x + (calma ? 0 : t / 18) + y * 3) / 38) * 3; if (x === 0) cx.moveTo(x, yy); else cx.lineTo(x, yy); } cx.stroke(); }
+    peces.forEach(function (p) { if (!calma) { p.x += p.v; if (p.x < -30) p.x = W + 30; if (p.x > W + 30) p.x = -30; }
+      cx.fillStyle = "rgba(240,140,60,.55)"; cx.beginPath(); cx.ellipse(p.x, p.y, 11, 5, 0, 0, Math.PI * 2); cx.fill();
+      var d = p.v > 0 ? -1 : 1; cx.beginPath(); cx.moveTo(p.x + d * 10, p.y); cx.lineTo(p.x + d * 18, p.y - 6); cx.lineTo(p.x + d * 18, p.y + 6); cx.fill(); });
+    cx.fillStyle = "#8cc26b"; cx.fillRect(0, 380, W, 60); cx.fillRect(0, 0, W, 60);
+    cx.fillStyle = "#6fa24f"; cx.fillRect(0, 380, W, 6); cx.fillRect(0, 54, W, 6);
+    cx.fillStyle = "#5e8f41"; for (var k = 10; k < W; k += 34) { cx.fillRect(k, 396 + (k % 3) * 8, 3, 9); cx.fillRect(k + 14, 10 + (k % 4) * 8, 3, 9); }
+    cx.fillStyle = "#1E1A3A"; cx.font = "700 17px 'Trebuchet MS', Arial"; cx.textAlign = "right"; cx.textBaseline = "middle"; cx.fillText("🏁 " + tx(T.meta_txt), W - 12, 20);
+    var prox = rana.fila + 1;
+    for (var r = 1; r <= FILAS; r++) { if (r === prox && pregunta) continue; nenufar(deco[r - 1][0], filaY(r), 30, "", "", t); nenufar(deco[r - 1][1], filaY(r) + 6, 22, "", "", t); }
+    if (pregunta) PADX.forEach(function (x, i) {
+      var y = filaY(prox);
+      if (prox > FILAS) {
+        cx.save(); cx.globalAlpha = hundidas[i] ? 0.35 : 1; cx.fillStyle = "#b9b2a5"; cx.beginPath(); cx.ellipse(x, y, 38, 20, 0, 0, Math.PI * 2); cx.fill(); cx.restore();
+        cx.fillStyle = "#fff"; cx.beginPath(); cx.ellipse(x, y - 1, 22, 15, 0, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = "#1E1A3A"; cx.font = "700 19px 'Trebuchet MS', Arial"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(hundidas[i] ? "✕" : etiquetaPad(i), x, y);
+      } else nenufar(x, y, 44, etiquetaPad(i), hundidas[i] ? "hundida" : (marcada === i ? "buena" : ""), t);
+    });
+    if (rana.fila > 0 && rana.fila <= FILAS && !anim) nenufar(rana.x, filaY(rana.fila) + 4, 40, "", "", t);
+    rana.ondas = rana.ondas.filter(function (o) { return t - o.t < 900; });
+    rana.ondas.forEach(function (o) { var p = (t - o.t) / 900; cx.strokeStyle = "rgba(255,255,255," + (1 - p) + ")"; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(o.x, o.y, 10 + p * 50, (10 + p * 50) * 0.45, 0, 0, Math.PI * 2); cx.stroke(); });
+    dibujarRana(rana.x, rana.y, rana.esc, t);
+  }
+  function bucle(t) { if (anim) { var p = Math.min(1, (t - anim.t0) / anim.dur); anim.paso(p); if (p >= 1) { var fin = anim.fin; anim = null; if (fin) fin(); } } dibujar(t); requestAnimationFrame(bucle); }
+  requestAnimationFrame(bucle);
+  function saltar(x1, y1, fin) {
+    var x0 = rana.x, y0 = rana.y;
+    if (calma) { rana.x = x1; rana.y = y1; if (fin) fin(); return; }
+    anim = { t0: performance.now(), dur: 540, fin: fin, paso: function (p) { var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; rana.x = x0 + (x1 - x0) * e; rana.y = y0 + (y1 - y0) * e - Math.sin(p * Math.PI) * 40; rana.esc = 1 + Math.sin(p * Math.PI) * 0.35; } };
+  }
+
+  // ════════════ Partida ════════════
+  var S = { resueltos: 0, primeras: 0, intento: 1 };
+  function msg(t, es) { $("msg").textContent = t; $("msg-es").textContent = es || ""; }
+  function progreso() { var h = ""; for (var i = 1; i <= FILAS + 1; i++) h += '<span class="' + (i <= rana.fila ? "hecho" : "") + '"></span>'; $("progreso").innerHTML = h; cv.setAttribute("aria-label", tx(T.rio, rana.fila, FILAS + 1)); }
+  function leer() { J.hablar(tx(pregunta.q).replace(/×/g, L === "es" ? " por " : " times ").replace(/÷/g, L === "es" ? " entre " : " divided by ").replace(/−/g, L === "es" ? " menos " : " minus ")); }
+  function siguiente() {
+    pregunta = nuevaPregunta(); hundidas = {}; S.intento = 1; marcada = -1; eligiendo = true;
+    $("enunciado").textContent = tx(pregunta.q); $("enunciado-es").textContent = pregunta.q.es && pregunta.q.es !== pregunta.q.en ? pregunta.q.es : "";
+    $("dibujo").textContent = pregunta.dib;
+    $("opciones").innerHTML = pregunta.ops.map(function (o, i) {
+      var Lt = "ABCD"[i], dots = J.nivel() <= 1 && /^\d+$/.test(o) && +o <= 10 ? '<span class="puntos" aria-hidden="true">' + Array(+o + 1).join("●") + "</span>" : "";
+      return '<button type="button" class="op" data-i="' + i + '" aria-label="' + J.esc(tx(T.opcion, Lt, o)) + '"><span class="let" aria-hidden="true">' + Lt + '</span><span><span class="val">' + J.esc(o) + "</span>" + dots + "</span></button>";
+    }).join("");
+    $("btn-siguiente").classList.add("oculto");
+    msg(tx(T.elige), J.es(T.elige)); progreso(); leer();
+  }
+  function elegirOp(i) {
+    if (!eligiendo || hundidas[i] || anim) return;
+    var ok = pregunta.ops[i] === pregunta.a, b = $("opciones").querySelector('[data-i="' + i + '"]');
+    if (ok) {
+      eligiendo = false; S.resueltos++; if (S.intento === 1) S.primeras++;
+      marcada = i; b.classList.add("buena"); $("opciones").querySelectorAll(".op").forEach(function (x) { x.disabled = true; });
+      J.SON.bien(); msg(tx(T.bien), J.es(T.bien)); J.hablar(tx(T.bien));
+      var dest = rana.fila + 1;
+      saltar(PADX[i], filaY(dest), function () {
+        rana.fila = dest; rana.esc = 1; pregunta = null; progreso();
+        if (rana.fila > FILAS) { J.SON.tada(); J.confeti(["🐸", "⭐", "🎉"]); msg(tx(T.meta), J.es(T.meta)); J.hablar(tx(T.meta)); }
+        var s = $("btn-siguiente"); s.textContent = tx(rana.fila > FILAS ? T.ver_fin : T.sig); s.classList.remove("oculto"); s.focus();
+      });
+      return;
+    }
+    hundidas[i] = true; b.classList.add("hundida"); b.disabled = true; J.SON.cae(); rana.ondas.push({ x: PADX[i], y: filaY(rana.fila + 1), t: performance.now() });
+    var h = pregunta.h[Math.min(S.intento - 1, 1)]; S.intento++;
+    setTimeout(J.SON.pista, 350);
+    msg(tx(T.hunde) + tx(h), J.es(T.hunde) + J.es(h)); J.hablar(tx(T.hunde) + tx(h));
+    var otra = $("opciones").querySelector(".op:not([disabled])"); if (otra) otra.focus();
+  }
+  function final() {
+    J.mostrar("p-final");
+    var e = S.primeras >= S.resueltos * 0.7 ? T.elogio_a : T.elogio_b;
+    $("msg-final").textContent = tx(T.resumen, S.resueltos, S.primeras) + " " + tx(e);
+    J.hablar(tx(T.fin_tit) + " " + tx(e));
+  }
+  function empezar() {
+    S.resueltos = 0; S.primeras = 0; rana.fila = 0; rana.x = 320; rana.y = filaY(0);
+    J.mostrar("p-juego"); siguiente(); var p = $("opciones").querySelector(".op"); if (p) p.focus({ preventScroll: true });
+  }
+  cv.addEventListener("click", function (ev) {
+    if (!pregunta || !eligiendo) return;
+    var r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, y = (ev.clientY - r.top) * H / r.height;
+    if (Math.abs(y - filaY(rana.fila + 1)) > 36) return;
+    PADX.forEach(function (px, i) { if (Math.abs(x - px) < 52) elegirOp(i); });
+  });
+  $("opciones").addEventListener("click", function (e) { var b = e.target.closest(".op"); if (b) elegirOp(+b.dataset.i); });
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || $("p-juego").classList.contains("oculto")) return;
+    var i = "abcd".indexOf(e.key.toLowerCase()); if (i >= 0 && i < NOPC && pregunta && eligiendo) { e.preventDefault(); elegirOp(i); }
+  });
+  $("btn-siguiente").onclick = function () { if (anim) return; if (rana.fila > FILAS) return final(); siguiente(); var p = $("opciones").querySelector(".op"); if (p) p.focus(); };
+  $("btn-bocina").onclick = function () { if (pregunta) leer(); else J.hablar($("msg").textContent); };
+  $("btn-oir").onclick = function () { J.hablar(tx(T.portada_tit) + " " + tx(T.portada_txt)); };
+  $("btn-empezar").onclick = empezar; $("btn-otra-vez").onclick = empezar;
+
+  var img = J.grado ? J.lumiDelGrado() : "../lumi-saluda.jpg";
+  document.querySelectorAll("#lumi-portada, #lumi-final, .lumi-mini").forEach(function (m) { m.src = img; m.onerror = function () { this.onerror = null; this.src = "../lumi-saluda.jpg"; }; });
+  if (!J.grado) { $("elegir-grado").classList.remove("oculto"); $("btn-empezar").classList.add("oculto"); J.selectorGrado($("grados"), J.irAGrado); }
+  J.ponNav();
+  window.__rana = { GEN: GEN, preparar: preparar, actual: function () { return pregunta; }, elegir: elegirOp, rana: rana };   // para las pruebas
+})();
+</script>
+</body>
+</html>

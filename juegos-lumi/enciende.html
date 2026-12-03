@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<!--
+  Lumi's Games · Juegos de Lumi — Light Up Lumi / Enciende a Lumi (Pre-K to Grade 8)
+  A gentle take on hangman: guess the word from its clue, letter by letter. Each letter that is not
+  in the word dims Lumi's light; each right letter makes her glow. If the light goes out, Lumi does
+  not give up: she places one letter and gets a little light back. There is no losing.
+  Words by grade come from vocabulario.js. ?grado=prek|k|1…8  ?lang=es (to Grade 4)  ?ayuda=es  ?sinayuda
+  Nothing is saved or sent.
+  José M. Fernández, ABE/ASE Math Master Teacher, Harry S. Truman College — City Colleges of Chicago
+  License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../voz-lumi.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Up Lumi · Lumi</title>
+<meta name="author" content="José M. Fernández">
+<meta name="description" content="Guess the word from its clue, letter by letter, and keep Lumi's light on. Pre-K to Grade 8, English and Spanish.">
+<meta name="license" content="CC BY-NC-SA 4.0">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<link rel="stylesheet" href="juegos-lumi.css">
+<style>
+.escena{--luz:1;border-radius:24px;padding:16px 12px 12px;margin:0 auto 12px;max-width:680px;text-align:center;
+  background:linear-gradient(180deg,hsl(250 45% calc(14% + var(--luz) * 52%)),hsl(260 40% calc(22% + var(--luz) * 52%)));
+  transition:background .6s;border:4px solid var(--linea)}
+.lampara{width:min(170px,40vw);height:min(170px,40vw);margin:0 auto;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle,rgba(255,236,140,calc(var(--luz) * .95)) 0%,rgba(255,214,80,calc(var(--luz) * .55)) 45%,rgba(255,214,80,0) 72%);
+  transition:background .6s}
+.lampara img{width:70%;aspect-ratio:1;object-fit:cover;border-radius:50%;background:#fff;filter:brightness(calc(.55 + var(--luz) * .5)) saturate(calc(.4 + var(--luz) * .6));transition:filter .6s}
+.lampara.brilla{animation:brillo 1.2s ease-in-out 2}
+@keyframes brillo{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.chispas{font-size:1.4em;letter-spacing:.15em;margin:6px 0 0;min-height:1.6em}
+.chispas .apagada{filter:grayscale(1);opacity:.35}
+.dibujo{font-size:clamp(44px,9vw,72px);line-height:1.1;margin:4px 0}
+.pista-txt{background:var(--blanco);border:3px solid var(--linea);border-radius:16px;padding:10px 14px;margin:0 auto 12px;max-width:680px;font-size:1.05em}
+.pista-txt .etq{display:block;font-size:.8em;font-weight:700;color:var(--tinta-suave)}
+.palabra{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 6px}
+.palabra .l{width:clamp(34px,7.5vw,50px);height:clamp(44px,9vw,60px);border-bottom:5px solid var(--tinta);display:flex;align-items:flex-end;justify-content:center;
+  font-size:clamp(1.4em,5vw,2.1em);font-weight:700;color:var(--acento);background:var(--blanco);border-radius:10px 10px 0 0}
+.palabra .l.nueva{animation:pop .35s ease}
+.palabra .l.lumi{color:#7A4A00;background:var(--oro-claro)}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.teclado{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:12px auto 0;max-width:720px}
+.teclado button{font-weight:700;width:2.5em;height:2.6em;border-radius:12px;border:3px solid var(--tinta);background:var(--blanco);box-shadow:var(--sombra)}
+.teclado.grandes button{width:3.1em;height:3.1em;font-size:1.2em}
+.teclado button.si{background:var(--verde);border-color:var(--verde);color:#fff}
+.teclado button.no{background:#E7E3EF;border-color:#B9B2CC;color:#6B6585;box-shadow:none;text-decoration:line-through}
+.teclado button:disabled{cursor:default}
+</style>
+</head>
+<body>
+<div class="marco">
+  <div class="barra">
+    <a class="boton casa volver-hub" id="btn-volver" href="./">◀</a>
+    <h1 id="titulo"></h1>
+    <span class="crece"></span>
+    <span class="chip" id="chip-idioma"></span>
+  </div>
+
+  <section id="p-portada" class="portada">
+    <img class="lumi-grande" id="lumi-portada" src="../lumi-saluda.jpg" alt="" width="190" height="190">
+    <h2 data-tx="portada_tit"></h2>
+    <p class="intro" data-tx="portada_txt"></p>
+    <p class="intro ayuda-es" lang="es" data-tx-es="portada_txt"></p>
+    <button class="bocina" id="btn-oir" type="button"><span aria-hidden="true">🔊</span></button>
+    <div id="elegir-grado" class="oculto">
+      <p class="pregunta-portada" id="preg-grado" data-tx="que_grado"></p>
+      <div class="opciones-grandes" id="grados" role="group" aria-labelledby="preg-grado"></div>
+    </div>
+    <div><button class="boton fuerte" id="btn-empezar" type="button" data-tx="empezar"></button></div>
+  </section>
+
+  <section id="p-juego" class="oculto">
+    <div class="instruccion">
+      <img class="lumi-mini" src="../lumi-saluda.jpg" alt="Lumi" width="64" height="64">
+      <div class="txt"><p id="msg" aria-live="polite"></p><p class="ayuda-es" lang="es" id="msg-es"></p></div>
+      <button class="bocina" id="btn-bocina" type="button"><span aria-hidden="true">🔊</span></button>
+    </div>
+    <p class="contador" id="contador"></p>
+    <div class="escena" id="escena">
+      <div class="lampara" id="lampara"><img id="lumi-luz" src="../lumi-saluda.jpg" alt=""></div>
+      <p class="chispas" id="chispas" aria-hidden="true"></p>
+      <p class="sr-only" id="luz-sr" aria-live="polite"></p>
+    </div>
+    <div class="pista-txt"><span class="etq" data-tx="pista_etq"></span><span class="dibujo" id="dibujo" aria-hidden="true"></span>
+      <span id="pista"></span><span class="ayuda-es" lang="es" id="pista-es"></span></div>
+    <div class="palabra" id="palabra" aria-hidden="true"></div>
+    <p class="sr-only" id="palabra-sr" aria-live="polite"></p>
+    <div class="teclado" id="teclado" role="group"></div>
+    <div class="acciones"><button class="boton fuerte oculto" id="btn-siguiente" type="button"></button></div>
+  </section>
+
+  <section id="p-final" class="oculto final">
+    <img class="lumi-grande" id="lumi-final" src="../lumi-saluda.jpg" alt="">
+    <h2 data-tx="fin_tit"></h2>
+    <p id="msg-final"></p>
+    <div class="reto"><h3 data-tx="aprendiste"></h3><ul class="repaso" id="lista-final"></ul></div>
+    <div class="acciones">
+      <button class="boton fuerte" id="btn-otra-vez" type="button" data-tx="otra"></button>
+      <a class="boton" id="btn-al-menu" href="./" data-tx="otro_juego"></a>
+    </div>
+  </section>
+</div>
+
+<script src="vocabulario.js"></script>
+<script src="juegos-lumi.js"></script>
+<script>
+(function () {
+  "use strict";
+  var J = window.LJ, $ = J.$, tx = J.tx, L = J.lang;
+  var T = {
+    titulo: { en: "Light Up Lumi", es: "Enciende a Lumi" },
+    portada_tit: { en: "Keep Lumi's light on!", es: "¡Que no se apague la luz de Lumi!" },
+    portada_txt: { en: "Read the clue and find the word, letter by letter. Every right letter makes Lumi glow. Every letter that is not in the word makes her light dimmer.",
+                   es: "Lee la pista y descubre la palabra, letra por letra. Cada letra correcta hace brillar a Lumi. Cada letra que no está en la palabra apaga un poco su luz." },
+    que_grado: { en: "What grade are you in?", es: "¿En qué grado estás?" },
+    empezar: { en: "Let's play!", es: "¡A jugar!" },
+    pista_etq: { en: "Clue", es: "Pista" },
+    contador: { en: function (n, t) { return "Word " + n + " of " + t; }, es: function (n, t) { return "Palabra " + n + " de " + t; } },
+    inicio: { en: "Read the clue. Which letters are in the word?", es: "Lee la pista. ¿Qué letras tiene la palabra?" },
+    inicio_peq: { en: "Look at the picture. Find the letters of its name.", es: "Mira el dibujo. Busca las letras de su nombre." },
+    si: { en: function (l) { return "Yes! " + l + " is in the word. Lumi glows brighter."; }, es: function (l) { return "¡Sí! La " + l + " está en la palabra. Lumi brilla más."; } },
+    no: { en: function (l) { return "No " + l + " this time. Lumi's light got a little dimmer. Read the clue again."; }, es: function (l) { return "Esta vez no hay " + l + ". La luz de Lumi bajó un poco. Vuelve a leer la pista."; } },
+    ayuda1: { en: "Here is a hint: Lumi lit up the first letter.", es: "Una ayudita: Lumi encendió la primera letra." },
+    ayuda2: { en: "Another hint: Lumi lit up one more letter. Think about the clue.", es: "Otra ayudita: Lumi encendió una letra más. Piensa en la pista." },
+    apagada: { en: "Lumi's light went out… but we don't give up! Lumi places a letter and gets some light back.", es: "La luz de Lumi se apagó… ¡pero no nos rendimos! Lumi pone una letra y recupera un poco de luz." },
+    ya: { en: "You already tried that letter.", es: "Ya probaste esa letra." },
+    gana: { en: function (w) { return "You lit up Lumi! The word is " + w + "."; }, es: function (w) { return "¡Encendiste a Lumi! La palabra es " + w + "."; } },
+    sig: { en: "Next word ▶", es: "Siguiente palabra ▶" }, ver_fin: { en: "See how you did ▶", es: "Ver cómo te fue ▶" },
+    fin_tit: { en: "Lumi is shining!", es: "¡Lumi brilla!" },
+    aprendiste: { en: "Words you found", es: "Palabras que descubriste" },
+    otra: { en: "Play again", es: "Jugar otra vez" }, otro_juego: { en: "Pick another game", es: "Escoger otro juego" },
+    elogio_pistas: { en: "You read the clues and thought before choosing letters. That is a great strategy!", es: "Leíste las pistas y pensaste antes de elegir las letras. ¡Esa es una gran estrategia!" },
+    elogio_vocales: { en: "You tried common letters first and used what you found. Smart way to work!", es: "Probaste primero las letras más comunes y usaste lo que ibas descubriendo. ¡Buena manera de trabajar!" },
+    elogio_animo: { en: "Even when the light went out, you kept going and finished every word. That is how we learn!", es: "Aunque la luz se apagó, seguiste adelante y terminaste todas las palabras. ¡Así se aprende!" },
+    oir: { en: "Hear what this game is about", es: "Escuchar de qué se trata este juego" }, bocina: { en: "Hear it again", es: "Escuchar otra vez" },
+    teclado: { en: "Letters", es: "Letras" },
+    luz: { en: function (n) { return "Lumi's light: " + n + " of 6."; }, es: function (n) { return "Luz de Lumi: " + n + " de 6."; } },
+    sr: { en: function (s) { return "The word: " + s; }, es: function (s) { return "La palabra: " + s; } }, hueco: { en: "blank", es: "espacio" }
+  };
+  document.querySelectorAll("[data-tx]").forEach(function (e) { e.textContent = tx(T[e.dataset.tx]); });
+  document.querySelectorAll("[data-tx-es]").forEach(function (e) { e.textContent = J.es(T[e.dataset.txEs]); });
+  J.montarBarra(T.titulo);
+  $("btn-oir").setAttribute("aria-label", tx(T.oir)); $("btn-bocina").setAttribute("aria-label", tx(T.bocina));
+  $("teclado").setAttribute("aria-label", tx(T.teclado));
+  $("btn-al-menu").href = "./" + J.consulta();
+
+  var POR_RONDA = 8, MAX = 6, ES = L === "es";
+  var letras = ES ? "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  var S = { bolsa: [], n: 0, actual: null, probadas: {}, luz: MAX, activa: false, ayudas: 0, errores: 0, totErr: 0, apagones: 0, hechas: [] };
+  function idx() { return ES ? 3 : 1; }
+  function palabra() { return S.actual[idx()].toUpperCase(); }
+  function pistaDe(e) { return ES ? e[4] : e[2]; }
+  function pequeno() { return J.nivel() <= 2; }
+
+  function ponLuz(brillo) {
+    var v = Math.max(0.08, S.luz / MAX);
+    $("escena").style.setProperty("--luz", v); $("lampara").style.setProperty("--luz", v);
+    $("chispas").innerHTML = Array.from({ length: MAX }, function (_, i) { return '<span class="' + (i < S.luz ? "" : "apagada") + '">✨</span>'; }).join("");
+    $("luz-sr").textContent = tx(T.luz, S.luz);
+    if (brillo) { var l = $("lampara"); l.classList.remove("brilla"); void l.offsetWidth; l.classList.add("brilla"); }
+  }
+  function msg(t, es) { $("msg").textContent = t; $("msg-es").textContent = es || ""; }
+  function decir(t) { J.hablar(t); }
+  function teclado() {
+    var set;
+    if (pequeno()) {   // prekínder a 1.º: solo las letras de la palabra y unas pocas más
+      var propias = Array.from(new Set(J.base(palabra()).split("")));
+      var otras = J.barajar(letras.split("").filter(function (c) { return propias.indexOf(c) < 0; })).slice(0, Math.max(3, 9 - propias.length));
+      set = propias.concat(otras).sort(function (a, b) { return letras.indexOf(a) - letras.indexOf(b); });
+    } else set = letras.split("");
+    $("teclado").className = "teclado" + (pequeno() ? " grandes" : "");
+    $("teclado").innerHTML = set.map(function (c) { return '<button type="button" data-l="' + c + '" aria-label="' + c + '">' + c + "</button>"; }).join("");
+  }
+  function pintarPalabra(nueva) {
+    var w = palabra(), sr = [];
+    $("palabra").innerHTML = w.split("").map(function (ch) {
+      var b = J.base(ch), vis = S.probadas[b], cls = "l" + (S.lumiPuso[b] ? " lumi" : "") + (nueva === b ? " nueva" : "");
+      sr.push(vis ? ch : tx(T.hueco));
+      return '<span class="' + cls + '">' + (vis ? ch : "") + "</span>";
+    }).join("");
+    $("palabra-sr").textContent = tx(T.sr, sr.join(", "));
+  }
+  function nueva() {
+    if (!S.bolsa.length) S.bolsa = J.barajar(window.LUMI_VOCABULARIO[J.grado] || []);
+    S.actual = S.bolsa.pop(); S.n++; S.probadas = {}; S.lumiPuso = {}; S.luz = MAX; S.activa = true; S.errores = 0; S.ayudas = 0;
+    $("contador").textContent = tx(T.contador, S.n, POR_RONDA);
+    $("dibujo").textContent = S.actual[0];
+    $("dibujo").style.display = J.nivel() <= 5 ? "block" : "inline";
+    $("pista").textContent = pistaDe(S.actual); $("pista-es").textContent = S.actual[4];
+    teclado(); pintarPalabra(); ponLuz();
+    $("btn-siguiente").classList.add("oculto");
+    var t = pequeno() ? tx(T.inicio_peq) : tx(T.inicio);
+    msg(t, J.es(pequeno() ? T.inicio_peq : T.inicio)); decir(t + " " + pistaDe(S.actual));
+  }
+  function lumiPone() {   // Lumi enciende una letra que falta (la primera que falte)
+    var w = J.base(palabra()).split(""), f = w.filter(function (c) { return !S.probadas[c]; })[0];
+    if (!f) return;
+    S.probadas[f] = true; S.lumiPuso[f] = true;
+    var b = document.querySelector('#teclado button[data-l="' + f + '"]'); if (b) { b.disabled = true; b.classList.add("si"); }
+    pintarPalabra(f);
+  }
+  function completa() { return J.base(palabra()).split("").every(function (c) { return S.probadas[c]; }); }
+  function probar(l) {
+    if (!S.activa) return;
+    if (S.probadas[l]) { msg(tx(T.ya), J.es(T.ya)); return; }
+    S.probadas[l] = true;
+    var hay = J.base(palabra()).indexOf(l) >= 0, b = document.querySelector('#teclado button[data-l="' + l + '"]');
+    if (b) { b.disabled = true; b.classList.add(hay ? "si" : "no"); }
+    if (hay) {
+      J.SON.bien(); if (S.luz < MAX) S.luz++; ponLuz(true); pintarPalabra(l);
+      if (completa()) return ganar();
+      msg(tx(T.si, l), J.es(T.si, l)); if (pequeno()) decir(tx(T.si, l));
+      return;
+    }
+    S.errores++; S.totErr++; S.luz--; J.SON.cae(); ponLuz();
+    if (S.luz <= 0) {
+      S.apagones++; lumiPone(); S.luz = 2; ponLuz(true);
+      msg(tx(T.apagada), J.es(T.apagada)); decir(tx(T.apagada));
+      if (completa()) return ganar();
+      return;
+    }
+    if (S.errores === 2 || S.errores === 4) {
+      S.ayudas++; lumiPone(); J.SON.pista();
+      var t = S.errores === 2 ? T.ayuda1 : T.ayuda2; msg(tx(t), J.es(t)); decir(tx(t));
+      if (completa()) return ganar();
+      return;
+    }
+    msg(tx(T.no, l), J.es(T.no, l)); decir(tx(T.no, l));
+  }
+  function ganar() {
+    S.activa = false; S.luz = MAX; ponLuz(true); J.SON.tada(); J.confeti(["✨", "⭐", "💡"]);
+    document.querySelectorAll("#teclado button").forEach(function (b) { b.disabled = true; });
+    S.hechas.push(S.actual);
+    var w = ES ? S.actual[3] : S.actual[1];
+    msg(tx(T.gana, w.toUpperCase()), J.es(T.gana, S.actual[3].toUpperCase())); decir(tx(T.gana, w));
+    var s = $("btn-siguiente"); s.textContent = tx(S.n >= POR_RONDA ? T.ver_fin : T.sig); s.classList.remove("oculto"); s.focus();
+  }
+  function final() {
+    J.mostrar("p-final");
+    var e = S.apagones ? T.elogio_animo : (S.totErr <= POR_RONDA ? T.elogio_pistas : T.elogio_vocales);
+    $("msg-final").textContent = tx(e);
+    $("lista-final").innerHTML = S.hechas.map(function (x) {
+      var w = ES ? x[3] : x[1]; return "<li>" + x[0] + " <b>" + J.esc(w.toUpperCase()) + "</b> · " + J.esc(pistaDe(x)) + (J.grandes() ? '<span class="ayuda-es" lang="es">' + J.esc(x[3] + ": " + x[4]) + "</span>" : "") + "</li>";
+    }).join("");
+    decir(tx(T.fin_tit) + " " + tx(e));
+  }
+  function empezar() {
+    S.n = 0; S.totErr = 0; S.apagones = 0; S.hechas = [];
+    J.mostrar("p-juego"); nueva();
+    var p = document.querySelector("#teclado button"); if (p) p.focus({ preventScroll: true });
+  }
+
+  $("teclado").addEventListener("click", function (e) { var b = e.target.closest("button[data-l]"); if (b) { if (pequeno()) J.hablar(b.dataset.l.toLowerCase()); probar(b.dataset.l); } });
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || $("p-juego").classList.contains("oculto") || e.key.length !== 1) return;
+    var l = J.base(e.key); var b = document.querySelector('#teclado button[data-l="' + l + '"]');
+    if (b && !b.disabled) { e.preventDefault(); probar(l); }
+  });
+  $("btn-siguiente").onclick = function () { if (S.n >= POR_RONDA) final(); else { nueva(); var p = document.querySelector("#teclado button"); if (p) p.focus(); } };
+  $("btn-bocina").onclick = function () { decir($("msg").textContent + " " + tx(T.pista_etq) + ": " + pistaDe(S.actual)); };
+  $("btn-oir").onclick = function () { decir(tx(T.portada_tit) + " " + tx(T.portada_txt)); };
+  $("btn-empezar").onclick = empezar; $("btn-otra-vez").onclick = empezar;
+
+  var img = J.grado ? J.lumiDelGrado() : "../lumi-saluda.jpg";
+  ["lumi-portada", "lumi-final", "lumi-luz"].forEach(function (id) { $(id).src = img; $(id).onerror = function () { this.onerror = null; this.src = "../lumi-saluda.jpg"; }; });
+  document.querySelectorAll(".lumi-mini").forEach(function (m) { m.src = img; m.onerror = function () { this.onerror = null; this.src = "../lumi-saluda.jpg"; }; });
+  if (!J.grado) { $("elegir-grado").classList.remove("oculto"); $("btn-empezar").classList.add("oculto"); J.selectorGrado($("grados"), J.irAGrado); }
+  J.ponNav();
+  window.__enciende = { S: S, probar: probar, palabra: palabra };   // para las pruebas
+})();
+</script>
+</body>
+</html>

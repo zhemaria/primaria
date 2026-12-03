@@ -27,7 +27,20 @@ Cada actividad se abre en el navegador, sin instalar nada ni registrarse.
 | 2.º grado | Grow a Sentence | — | [grow-a-sentence/](grow-a-sentence/index.html) |
 | 2.º grado | Ecosystem Adventure | — | [ecosystem-adventure/](ecosystem-adventure/index.html) |
 
+| Prekínder a 8.º | Juegos de Lumi: El salto de la rana (matemáticas), Enciende a Lumi y Palabras revueltas (vocabulario) | [juegos-lumi/?grado=3&lang=es](juegos-lumi/index.html?grado=3&lang=es) | [juegos-lumi/?grado=3](juegos-lumi/index.html?grado=3) |
+
 `hub-tablet/` es un tablero de uso familiar y no forma parte del portal.
+
+### Juegos de Lumi (`juegos-lumi/`)
+
+Tres juegos para todos los grados, traídos de GEDparaHispanos y LearnGED y adaptados a Lumi. Un solo archivo por juego; el grado va en la dirección (`?grado=prek`, `k`, `1` … `8`) y, sin él, el juego lo pregunta.
+
+- **El salto de la rana** (`rana.html`): problemas de matemáticas hechos por generadores de cada grado (contar en prekínder … ecuaciones y Pitágoras en 8.º). En prekínder y kínder hay tres nenúfares con el número y sus puntos.
+- **Enciende a Lumi** (`enciende.html`): el ahorcado de siempre, pero amable: cada letra que no está apaga un poco la luz de Lumi; si se apaga, Lumi pone una letra y recupera algo de luz. No se pierde nunca.
+- **Palabras revueltas** (`revueltas.html`): ordenar las letras de la palabra de la pista.
+- Filosofía de Lumi: un error trae una pista, nunca la respuesta (el nenúfar se hunde, Lumi enciende o coloca una letra), y el final elogia la estrategia. Nada se guarda.
+- Idiomas: hasta 4.º, inglés o español (`?lang=es`); desde 5.º, inglés con «Ayuda en español» (`?ayuda=es`; `?sinayuda` quita el botón).
+- El vocabulario de cada grado está en `juegos-lumi/vocabulario.js` (dibujo, palabra y pista en inglés y en español); basta con añadir líneas. Las piezas comunes están en `juegos-lumi.js` y `juegos-lumi.css`.
 
 ### El idioma en las series de prekínder, kindergarten y primer grado
 

@@ -24,7 +24,7 @@
   var pequenos = (function () {
     var ruta = location.pathname;
     if (/\/(prekinder|kindergarten|1er_grado|1st_grade|letras|letters)\//i.test(ruta)) return true;
-    if (/\/mentes-curiosas\//i.test(ruta)) {
+    if (/\/(mentes-curiosas|juegos-lumi)\//i.test(ruta)) {
       var g = null;
       try { g = new URLSearchParams(location.search).get("grado"); } catch (e) {}
       return !g || g === "prek" || g === "k" || g === "1";

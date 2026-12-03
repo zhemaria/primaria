@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<!--
+  Lumi's Games · Juegos de Lumi — Mixed-Up Words / Palabras revueltas (Pre-K to Grade 8)
+  Read the clue (and look at the picture) and put the mixed-up letters in order.
+  A wrong word gets a hint, never the answer: Lumi places the first letter, then one more each time,
+  and the child finishes the word. Words by grade come from vocabulario.js.
+  ?grado=prek|k|1…8  ?lang=es (to Grade 4)  ?ayuda=es  ?sinayuda      Nothing is saved or sent.
+  José M. Fernández, ABE/ASE Math Master Teacher, Harry S. Truman College — City Colleges of Chicago
+  License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../voz-lumi.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixed-Up Words · Lumi</title>
+<meta name="author" content="José M. Fernández">
+<meta name="description" content="Put the mixed-up letters in order to make the word that matches the clue. Pre-K to Grade 8, English and Spanish.">
+<meta name="license" content="CC BY-NC-SA 4.0">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<link rel="stylesheet" href="juegos-lumi.css">
+<style>
+.pista-txt{background:var(--oro-claro);border:3px solid var(--oro);border-radius:16px;padding:10px 14px;margin:0 auto 12px;max-width:680px;font-size:1.05em;text-align:center}
+.pista-txt .etq{display:block;font-size:.8em;font-weight:700;color:#5A3A00}
+.dibujo{display:block;font-size:clamp(48px,10vw,80px);line-height:1.1}
+.rotulo{text-align:center;font-weight:700;color:var(--tinta-suave);font-size:.85em;margin:10px 0 4px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 8px}
+.ficha,.hueco{font-weight:700;font-size:clamp(1.3em,5vw,1.9em);width:clamp(42px,10vw,62px);height:clamp(48px,11vw,68px);border-radius:14px;padding:0}
+.ficha{border:3px solid var(--acento);background:var(--blanco);color:var(--acento);box-shadow:0 4px 0 var(--acento)}
+.ficha:disabled{visibility:hidden}
+.hueco{border:3px dashed #9A93B5;background:#FBFAFE;color:var(--tinta);display:flex;align-items:center;justify-content:center}
+.hueco.lleno{border-style:solid;border-color:var(--tinta);background:var(--blanco)}
+.hueco.lumi{background:var(--oro-claro);border-color:var(--oro);cursor:default}
+.hueco.ok{background:var(--verde-claro);border-color:var(--verde)}
+.peq .ficha,.peq .hueco{width:clamp(56px,14vw,78px);height:clamp(60px,15vw,82px);font-size:clamp(1.6em,6vw,2.3em)}
+</style>
+</head>
+<body>
+<div class="marco">
+  <div class="barra">
+    <a class="boton casa volver-hub" id="btn-volver" href="./">◀</a>
+    <h1 id="titulo"></h1>
+    <span class="crece"></span>
+    <span class="chip" id="chip-idioma"></span>
+  </div>
+
+  <section id="p-portada" class="portada">
+    <img class="lumi-grande" id="lumi-portada" src="../lumi-saluda.jpg" alt="" width="190" height="190">
+    <h2 data-tx="portada_tit"></h2>
+    <p class="intro" data-tx="portada_txt"></p>
+    <p class="intro ayuda-es" lang="es" data-tx-es="portada_txt"></p>
+    <button class="bocina" id="btn-oir" type="button"><span aria-hidden="true">🔊</span></button>
+    <div id="elegir-grado" class="oculto">
+      <p class="pregunta-portada" id="preg-grado" data-tx="que_grado"></p>
+      <div class="opciones-grandes" id="grados" role="group" aria-labelledby="preg-grado"></div>
+    </div>
+    <div><button class="boton fuerte" id="btn-empezar" type="button" data-tx="empezar"></button></div>
+  </section>
+
+  <section id="p-juego" class="oculto">
+    <div class="instruccion">
+      <img class="lumi-mini" src="../lumi-saluda.jpg" alt="Lumi" width="64" height="64">
+      <div class="txt"><p id="msg" aria-live="polite"></p><p class="ayuda-es" lang="es" id="msg-es"></p></div>
+      <button class="bocina" id="btn-bocina" type="button"><span aria-hidden="true">🔊</span></button>
+    </div>
+    <p class="contador" id="contador"></p>
+    <div class="pista-txt"><span class="etq" data-tx="pista_etq"></span><span class="dibujo" id="dibujo" aria-hidden="true"></span>
+      <span id="pista"></span><span class="ayuda-es" lang="es" id="pista-es"></span></div>
+    <div id="zona">
+      <p class="rotulo" data-tx="rot_resp"></p>
+      <div class="fila" id="huecos" role="group"></div>
+      <p class="rotulo" id="rot-letras" data-tx="rot_letras"></p>
+      <div class="fila" id="fichas" role="group"></div>
+    </div>
+    <div class="acciones">
+      <button class="boton" id="btn-borrar" type="button" data-tx="borrar"></button>
+      <button class="boton" id="btn-mezclar" type="button" data-tx="mezclar"></button>
+      <button class="boton fuerte oculto" id="btn-siguiente" type="button"></button>
+    </div>
+  </section>
+
+  <section id="p-final" class="oculto final">
+    <img class="lumi-grande" id="lumi-final" src="../lumi-saluda.jpg" alt="">
+    <h2 data-tx="fin_tit"></h2>
+    <p id="msg-final"></p>
+    <div class="reto"><h3 data-tx="aprendiste"></h3><ul class="repaso" id="lista-final"></ul></div>
+    <div class="acciones">
+      <button class="boton fuerte" id="btn-otra-vez" type="button" data-tx="otra"></button>
+      <a class="boton" id="btn-al-menu" href="./" data-tx="otro_juego"></a>
+    </div>
+  </section>
+</div>
+
+<script src="vocabulario.js"></script>
+<script src="juegos-lumi.js"></script>
+<script>
+(function () {
+  "use strict";
+  var J = window.LJ, $ = J.$, tx = J.tx, L = J.lang, ES = L === "es";
+  var T = {
+    titulo: { en: "Mixed-Up Words", es: "Palabras revueltas" },
+    portada_tit: { en: "The letters got mixed up!", es: "¡Se revolvieron las letras!" },
+    portada_txt: { en: "Read the clue, then put the letters in order to make the word. If you get stuck, Lumi helps with a letter.",
+                   es: "Lee la pista y ordena las letras para formar la palabra. Si te atoras, Lumi te ayuda con una letra." },
+    que_grado: { en: "What grade are you in?", es: "¿En qué grado estás?" },
+    empezar: { en: "Let's play!", es: "¡A jugar!" },
+    pista_etq: { en: "Clue", es: "Pista" }, rot_resp: { en: "Your word", es: "Tu palabra" }, rot_letras: { en: "Mixed-up letters", es: "Letras revueltas" },
+    borrar: { en: "⌫ Erase", es: "⌫ Borrar" }, mezclar: { en: "🔀 Mix again", es: "🔀 Mezclar otra vez" },
+    contador: { en: function (n, t) { return "Word " + n + " of " + t; }, es: function (n, t) { return "Palabra " + n + " de " + t; } },
+    inicio: { en: "Tap the letters in order. Tap a letter in your word to send it back.", es: "Toca las letras en orden. Si tocas una letra de tu palabra, vuelve a su lugar." },
+    pista1: { en: "Almost! Lumi put the first letter in its place. Try again.", es: "¡Casi! Lumi puso la primera letra en su lugar. Inténtalo otra vez." },
+    pistaN: { en: "Good try! Lumi put one more letter in its place. Look at the clue again.", es: "¡Buen intento! Lumi puso una letra más en su lugar. Vuelve a mirar la pista." },
+    bien1: { en: function (w) { return "Yes! " + w + ", on the first try!"; }, es: function (w) { return "¡Sí! " + w + ", ¡al primer intento!"; } },
+    bien2: { en: function (w) { return "You did it: " + w + "! The hint helped you finish."; }, es: function (w) { return "¡Lo lograste: " + w + "! La pista te ayudó a terminar."; } },
+    sig: { en: "Next word ▶", es: "Siguiente palabra ▶" }, ver_fin: { en: "See how you did ▶", es: "Ver cómo te fue ▶" },
+    fin_tit: { en: "All the words are in order!", es: "¡Todas las palabras en orden!" },
+    aprendiste: { en: "Words you made", es: "Palabras que formaste" },
+    otra: { en: "Play again", es: "Jugar otra vez" }, otro_juego: { en: "Pick another game", es: "Escoger otro juego" },
+    elogio_a: { en: "You looked for the first letter and built each word step by step. Great strategy!", es: "Buscaste la primera letra y armaste cada palabra paso a paso. ¡Gran estrategia!" },
+    elogio_b: { en: "When a word was hard, you used Lumi's hints and kept trying until you got it. That is how we learn!", es: "Cuando una palabra costaba, usaste las pistas de Lumi y seguiste hasta lograrlo. ¡Así se aprende!" },
+    oir: { en: "Hear what this game is about", es: "Escuchar de qué se trata este juego" }, bocina: { en: "Hear it again", es: "Escuchar otra vez" },
+    ficha: { en: function (l) { return "Letter " + l; }, es: function (l) { return "Letra " + l; } },
+    hueco: { en: function (i, l) { return "Place " + i + (l ? ": " + l : ": empty"); }, es: function (i, l) { return "Lugar " + i + (l ? ": " + l : ": vacío"); } }
+  };
+  document.querySelectorAll("[data-tx]").forEach(function (e) { e.textContent = tx(T[e.dataset.tx]); });
+  document.querySelectorAll("[data-tx-es]").forEach(function (e) { e.textContent = J.es(T[e.dataset.txEs]); });
+  J.montarBarra(T.titulo);
+  $("btn-oir").setAttribute("aria-label", tx(T.oir)); $("btn-bocina").setAttribute("aria-label", tx(T.bocina));
+  $("huecos").setAttribute("aria-label", tx(T.rot_resp)); $("fichas").setAttribute("aria-label", tx(T.rot_letras));
+  $("btn-al-menu").href = "./" + J.consulta();
+
+  var POR_RONDA = 8;
+  var S = { bolsa: [], n: 0, actual: null, obj: [], fichas: [], puestas: [], fijas: 0, intento: 1, activa: false, conAyuda: 0, hechas: [] };
+  function pal() { return (ES ? S.actual[3] : S.actual[1]).toUpperCase(); }
+  function pistaDe(e) { return ES ? e[4] : e[2]; }
+  function msg(t, es) { $("msg").textContent = t; $("msg-es").textContent = es || ""; }
+  function revolver(a) { var s = a.join(""), r = a; for (var k = 0; k < 30; k++) { r = J.barajar(a); if (r.join("") !== s) return r; } return r; }
+
+  function nueva() {
+    if (!S.bolsa.length) S.bolsa = J.barajar(window.LUMI_VOCABULARIO[J.grado] || []);
+    S.actual = S.bolsa.pop(); S.n++;
+    S.obj = J.base(pal()).split("");
+    S.fichas = revolver(S.obj).map(function (l, i) { return { l: l, id: i, usada: false }; });
+    S.puestas = []; S.fijas = 0; S.intento = 1; S.activa = true;
+    $("contador").textContent = tx(T.contador, S.n, POR_RONDA);
+    $("dibujo").textContent = S.actual[0];
+    $("pista").textContent = pistaDe(S.actual); $("pista-es").textContent = S.actual[4];
+    $("zona").className = J.nivel() <= 2 ? "peq" : "";
+    ["btn-borrar", "btn-mezclar", "rot-letras", "fichas"].forEach(function (id) { $(id).classList.remove("oculto"); });
+    $("btn-siguiente").classList.add("oculto");
+    msg(tx(T.inicio), J.es(T.inicio)); J.hablar(pistaDe(S.actual)); pintar();
+  }
+  function pintar(fin) {
+    var w = pal();
+    $("huecos").innerHTML = S.obj.map(function (_, i) {
+      var f = S.puestas[i], t = fin ? w[i] : (f ? f.l : "");
+      var cls = "hueco" + (t ? " lleno" : "") + (!fin && i < S.fijas ? " lumi" : "") + (fin ? " ok" : "");
+      return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="' + J.esc(tx(T.hueco, i + 1, t)) + '"' + (fin || i < S.fijas || !f ? " disabled" : "") + ">" + t + "</button>";
+    }).join("");
+    $("fichas").innerHTML = S.fichas.map(function (f) {
+      return '<button type="button" class="ficha" data-id="' + f.id + '" aria-label="' + J.esc(tx(T.ficha, f.l)) + '"' + (f.usada || !S.activa ? " disabled" : "") + ">" + f.l + "</button>";
+    }).join("");
+  }
+  function poner(f) {
+    if (!S.activa || !f || f.usada || S.puestas.length >= S.obj.length) return;
+    f.usada = true; S.puestas.push(f); J.SON.toca(); if (J.nivel() <= 2) J.hablar(f.l.toLowerCase());
+    pintar();
+    if (S.puestas.length === S.obj.length) return comprobar();
+    var sig = $("fichas").querySelector(".ficha:not([disabled])"); if (sig && document.activeElement && document.activeElement.classList.contains("ficha")) sig.focus();
+  }
+  function quitar(i) { if (!S.activa || i < S.fijas || i >= S.puestas.length) return; S.puestas.splice(i, 1)[0].usada = false; pintar(); }
+  function borrar() { if (S.puestas.length > S.fijas) quitar(S.puestas.length - 1); }
+  function comprobar() {
+    if (S.puestas.map(function (f) { return f.l; }).join("") === S.obj.join("")) {
+      S.activa = false; S.hechas.push(S.actual); if (S.intento > 1) S.conAyuda++;
+      J.SON.tada(); J.confeti(); pintar(true);
+      var w = ES ? S.actual[3] : S.actual[1], t = S.intento === 1 ? T.bien1 : T.bien2;
+      msg(tx(t, w.toUpperCase()), J.es(t, S.actual[3].toUpperCase())); J.hablar(tx(t, w));
+      ["btn-borrar", "btn-mezclar", "rot-letras", "fichas"].forEach(function (id) { $(id).classList.add("oculto"); });
+      var s = $("btn-siguiente"); s.textContent = tx(S.n >= POR_RONDA ? T.ver_fin : T.sig); s.classList.remove("oculto"); s.focus();
+      return;
+    }
+    J.SON.cae(); $("huecos").classList.add("sacude"); setTimeout(function () { $("huecos").classList.remove("sacude"); }, 420);
+    var primera = S.intento === 1; S.intento++;
+    setTimeout(function () {
+      // Lumi devuelve las letras, pone una más en su lugar (nunca la palabra entera) y el niño sigue
+      while (S.puestas.length > S.fijas) S.puestas.pop().usada = false;
+      if (S.fijas < S.obj.length - 1) {
+        var f = S.fichas.filter(function (x) { return !x.usada && x.l === S.obj[S.fijas]; })[0];
+        f.usada = true; S.puestas.push(f); S.fijas++;
+      }
+      pintar(); J.SON.pista();
+      var t = primera ? T.pista1 : T.pistaN; msg(tx(t), J.es(t)); J.hablar(tx(t));
+      var p = $("fichas").querySelector(".ficha:not([disabled])"); if (p) p.focus();
+    }, 450);
+  }
+  function final() {
+    J.mostrar("p-final");
+    var e = S.conAyuda > S.hechas.length / 3 ? T.elogio_b : T.elogio_a;
+    $("msg-final").textContent = tx(e);
+    $("lista-final").innerHTML = S.hechas.map(function (x) {
+      var w = ES ? x[3] : x[1]; return "<li>" + x[0] + " <b>" + J.esc(w.toUpperCase()) + "</b> · " + J.esc(pistaDe(x)) + (J.grandes() ? '<span class="ayuda-es" lang="es">' + J.esc(x[3] + ": " + x[4]) + "</span>" : "") + "</li>";
+    }).join("");
+    J.hablar(tx(T.fin_tit) + " " + tx(e));
+  }
+  function empezar() { S.n = 0; S.conAyuda = 0; S.hechas = []; J.mostrar("p-juego"); nueva(); var p = $("fichas").querySelector(".ficha"); if (p) p.focus({ preventScroll: true }); }
+
+  $("fichas").addEventListener("click", function (e) { var b = e.target.closest(".ficha"); if (b) poner(S.fichas.filter(function (f) { return f.id === +b.dataset.id; })[0]); });
+  $("huecos").addEventListener("click", function (e) { var b = e.target.closest(".hueco"); if (b) quitar(+b.dataset.i); });
+  $("btn-borrar").onclick = borrar;
+  $("btn-mezclar").onclick = function () { if (!S.activa) return; var us = S.fichas.filter(function (f) { return f.usada; }), li = S.fichas.filter(function (f) { return !f.usada; }); S.fichas = us.concat(revolver(li)); pintar(); };
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || $("p-juego").classList.contains("oculto") || !S.activa) return;
+    if (e.key === "Backspace") { e.preventDefault(); borrar(); return; }
+    if (e.key.length !== 1) return;
+    var l = J.base(e.key), f = S.fichas.filter(function (x) { return !x.usada && x.l === l; })[0];
+    if (f) { e.preventDefault(); poner(f); }
+  });
+  $("btn-siguiente").onclick = function () { if (S.n >= POR_RONDA) final(); else { nueva(); var p = $("fichas").querySelector(".ficha"); if (p) p.focus(); } };
+  $("btn-bocina").onclick = function () { J.hablar($("msg").textContent + " " + tx(T.pista_etq) + ": " + pistaDe(S.actual)); };
+  $("btn-oir").onclick = function () { J.hablar(tx(T.portada_tit) + " " + tx(T.portada_txt)); };
+  $("btn-empezar").onclick = empezar; $("btn-otra-vez").onclick = empezar;
+
+  var img = J.grado ? J.lumiDelGrado() : "../lumi-saluda.jpg";
+  document.querySelectorAll("#lumi-portada, #lumi-final, .lumi-mini").forEach(function (m) { m.src = img; m.onerror = function () { this.onerror = null; this.src = "../lumi-saluda.jpg"; }; });
+  if (!J.grado) { $("elegir-grado").classList.remove("oculto"); $("btn-empezar").classList.add("oculto"); J.selectorGrado($("grados"), J.irAGrado); }
+  J.ponNav();
+  window.__revueltas = { S: S, obj: function () { return S.obj.join(""); }, poner: poner };   // para las pruebas
+})();
+</script>
+</body>
+</html>

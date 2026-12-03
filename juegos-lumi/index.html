@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!--
+  Lumi's Games · Juegos de Lumi — menu: Frog Jump, Light Up Lumi, Mixed-Up Words (Pre-K to Grade 8)
+  ?grado=prek|k|1…8  ?lang=es (to Grade 4)  ?ayuda=es  ?sinayuda
+  José M. Fernández, ABE/ASE Math Master Teacher, Harry S. Truman College — City Colleges of Chicago
+  License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../voz-lumi.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumi's Games · Lumi</title>
+<meta name="author" content="José M. Fernández">
+<meta name="license" content="CC BY-NC-SA 4.0">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<link rel="stylesheet" href="juegos-lumi.css">
+<style>
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0}
+.ficha-juego{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:var(--blanco);border:4px solid var(--linea);
+  border-radius:22px;padding:16px;box-shadow:var(--sombra);text-decoration:none;color:var(--tinta)}
+.ficha-juego:hover{border-color:var(--acento)}
+.ficha-juego .ico{font-size:3em;line-height:1.1}
+.ficha-juego .nombre{font-weight:700;font-size:1.2em}
+.ficha-juego small{color:var(--tinta-suave)}
+</style>
+</head>
+<body>
+<div class="marco">
+  <div class="barra">
+    <h1 id="titulo"></h1>
+    <span class="crece"></span>
+    <span class="chip" id="chip-idioma"></span>
+  </div>
+  <section class="portada">
+    <img class="lumi-grande" id="lumi-portada" src="../lumi-saluda.jpg" alt="" width="190" height="190">
+    <h2 id="saludo"></h2>
+    <p class="intro" id="intro"></p>
+    <p class="intro ayuda-es" lang="es" id="intro-es"></p>
+    <button class="bocina" id="btn-oir" type="button"><span aria-hidden="true">🔊</span></button>
+    <div id="elegir-grado" class="oculto">
+      <p class="pregunta-portada" id="preg-grado"></p>
+      <div class="opciones-grandes" id="grados" role="group" aria-labelledby="preg-grado"></div>
+    </div>
+  </section>
+  <nav class="menu" id="menu" aria-label="Games"></nav>
+  <details class="consejo"><summary id="adultos-tit"></summary><p id="adultos"></p></details>
+</div>
+<script src="juegos-lumi.js"></script>
+<script>
+(function () {
+  "use strict";
+  var J = window.LJ, $ = J.$, tx = J.tx;
+  var T = {
+    titulo: { en: "Lumi's Games", es: "Juegos de Lumi" },
+    saludo: { en: "Let's play and learn!", es: "¡A jugar y aprender!" },
+    intro: { en: "Three games for your grade: math problems, word clues and mixed-up letters. If something is hard, Lumi gives you a hint.",
+             es: "Tres juegos para tu grado: problemas de matemáticas, pistas de palabras y letras revueltas. Si algo cuesta, Lumi te da una pista." },
+    que_grado: { en: "What grade are you in?", es: "¿En qué grado estás?" },
+    juegos: [
+      { f: "rana.html", ico: "🐸", en: ["Frog Jump", "Solve math problems to help the frog cross the river."], es: ["El salto de la rana", "Resuelve problemas de matemáticas para que la rana cruce el río."] },
+      { f: "enciende.html", ico: "✨", en: ["Light Up Lumi", "Find the word letter by letter and keep Lumi's light on."], es: ["Enciende a Lumi", "Descubre la palabra letra por letra y no dejes que se apague la luz de Lumi."] },
+      { f: "revueltas.html", ico: "🔀", en: ["Mixed-Up Words", "Put the letters in order to make the word."], es: ["Palabras revueltas", "Ordena las letras para formar la palabra."] }
+    ],
+    adultos_tit: { en: "💡 For parents and teachers", es: "💡 Para padres y maestros" },
+    adultos: { en: "The games follow Lumi's way: a mistake brings a hint, never the answer, and the final message praises the strategy the child used. The problems and words match each grade, and the math problems change every time. Nothing is saved or sent. To share a game for one grade, copy its address: it keeps the grade and the language.",
+               es: "Los juegos siguen la manera de Lumi: un error trae una pista, nunca la respuesta, y el mensaje final elogia la estrategia que usó el niño. Los problemas y las palabras van de acuerdo con cada grado, y los problemas de matemáticas cambian cada vez. No se guarda ni se envía nada. Para compartir un juego de un grado, copie su dirección: conserva el grado y el idioma." }
+  };
+  J.montarBarra(T.titulo);
+  $("saludo").textContent = tx(T.saludo); $("intro").textContent = tx(T.intro); $("intro-es").textContent = J.es(T.intro);
+  $("preg-grado").textContent = tx(T.que_grado); $("adultos-tit").textContent = tx(T.adultos_tit); $("adultos").textContent = tx(T.adultos);
+  $("btn-oir").setAttribute("aria-label", J.lang === "es" ? "Escuchar" : "Listen");
+  $("btn-oir").onclick = function () { J.hablar(tx(T.saludo) + " " + tx(T.intro)); };
+  if (J.grado) {
+    $("lumi-portada").src = J.lumiDelGrado(); $("lumi-portada").onerror = function () { this.onerror = null; this.src = "../lumi-saluda.jpg"; };
+    document.title = tx(T.titulo) + " · " + J.NOMBRE[J.lang][J.grado] + " · Lumi";
+    $("titulo").textContent = tx(T.titulo) + " · " + J.NOMBRE[J.lang][J.grado];
+    $("menu").innerHTML = T.juegos.map(function (g) {
+      var t = g[J.lang];
+      return '<a class="ficha-juego" href="' + g.f + J.consulta() + '"><span class="ico" aria-hidden="true">' + g.ico + '</span><span class="nombre">' + t[0] + "</span><small>" + t[1] + "</small>" +
+        (J.grandes() ? '<small class="ayuda-es" lang="es">' + g.es[0] + ": " + g.es[1] + "</small>" : "") + "</a>";
+    }).join("");
+  } else { $("elegir-grado").classList.remove("oculto"); J.selectorGrado($("grados"), J.irAGrado); }
+  J.ponNav();
+})();
+</script>
+</body>
+</html>
