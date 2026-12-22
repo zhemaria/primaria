@@ -288,12 +288,13 @@
     ".lumi-voz[aria-pressed=false]{background:#194F5A;color:#fff}" +
     ".lumi-voz:focus-visible{outline:3px solid #194F5A;outline-offset:2px}" +
     ".lumi-voz-fijo{position:fixed;right:12px;bottom:12px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.25)}" +
-    ".lumi-voz-aviso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;max-width:min(560px,calc(100% - 32px));" +
+    ".lumi-voz-aviso{position:fixed;left:12px;right:12px;bottom:12px;margin:0 auto;box-sizing:border-box;z-index:10000;max-width:560px;" +
     "background:#FFFBEA;color:#2B2B2B;border:3px solid #194F5A;border-radius:16px;padding:14px 16px;box-shadow:0 4px 16px rgba(0,0,0,.25);" +
     "font:17px/1.45 'Andika','Trebuchet MS',system-ui,sans-serif;display:flex;gap:12px;align-items:flex-start}" +
     ".lumi-voz-aviso p{margin:0;flex:1}" +
     ".lumi-voz-aviso button{flex:none;min-height:44px;padding:6px 16px;border-radius:12px;border:2px solid #194F5A;background:#194F5A;color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
     ".lumi-voz-aviso button:focus-visible{outline:3px solid #194F5A;outline-offset:2px}" +
+    "@media (max-width:480px){.lumi-voz-aviso{font-size:15px;line-height:1.35;padding:10px 12px;gap:10px}.lumi-voz-aviso button{padding:6px 12px}}" +
     "@media print{.lumi-voz,.lumi-voz-aviso{display:none!important}}";
 
   /* Dónde va el botón: barra de Lumi › barra del juego › cabecera › esquina */
