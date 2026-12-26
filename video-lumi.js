@@ -22,7 +22,7 @@
   document.head.appendChild(estilo);
 
   // Ideas para el docente en la videoteca «Matemáticas con historia», según el video en inglés
-  const FICHA = {"CxqL-3gUD6Y":"heron","ziXyPLEl3rg":"pitagoras","T58V5dJNxaA":"cero","rjm30fAl5kY":"pi","wdIWeWiIi1A":"eratostenes","RtgXBgbvffc":"criba","PRX8e-a5loU":"equis","-pPvkojsgpU":"prestamo","BypQBalXBdU":"mosca"};
+  const FICHA = {"CxqL-3gUD6Y":"heron","ziXyPLEl3rg":"pitagoras","T58V5dJNxaA":"cero","rjm30fAl5kY":"pi","wdIWeWiIi1A":"eratostenes","RtgXBgbvffc":"criba","PRX8e-a5loU":"equis","-pPvkojsgpU":"prestamo","BypQBalXBdU":"mosca","F3-SYq-Sb-8":"florence"};
 
   function preparar(caja){
     const botones = document.createElement("div");
